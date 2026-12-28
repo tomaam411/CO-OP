@@ -240,7 +240,7 @@ M.BulkKeepOdds = 10000        -- (2026-12-10) ... and any catch rarer than 1 in 
 -- that was appraised (coins went into it) are never swept out either.
 function M.BulkKept(rec: any): boolean
 	local spec = CFG.Species[rec.Sp]
-	if rec.Fav == true or rec.Sh == true or rec.Va == "Shiny" or (tonumber(rec.Ap) or 0) > 0 then return true end
+	if rec.Sh == true or rec.Va == "Shiny" or (tonumber(rec.Ap) or 0) > 0 then return true end
 	return Rarity.Get(spec and spec.Rarity).Rank >= Rarity.Get(M.BulkKeep).Rank or (tonumber(rec.Od) or 0) >= M.BulkKeepOdds
 end
 

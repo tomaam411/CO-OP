@@ -363,7 +363,7 @@ local function bagFish(): { FishItem }
 			if typeof(id) == "string" then
 				local rec = { Sp = t:GetAttribute("Species"), Kg = t:GetAttribute("Weight"), Sc = t:GetAttribute("Scale"), Va = t:GetAttribute("Variant"),
 					Sz = t:GetAttribute("Size"), Od = t:GetAttribute("Odds"),   -- (2026-12-10: size class pays, odds keep it from Sell all)
-					Sh = t:GetAttribute("Shiny"), Ap = t:GetAttribute("Appraised"), Dp = t:GetAttribute("Depth"), Fav = t:GetAttribute("Fav") }   -- (Dp: deep catches pay more, 12-13; appraisal: Shiny pays, appraised fish stay out of Sell all)
+					Sh = t:GetAttribute("Shiny"), Ap = t:GetAttribute("Appraised"), Dp = t:GetAttribute("Depth") }   -- (Dp: deep catches pay more, 12-13; appraisal: Shiny pays, appraised fish stay out of Sell all)
 				local why = econ.Locks[id] and "Locked" or (t == hand and "In hand" or nil)
 				table.insert(out, { id = id, sp = tostring(rec.Sp), kg = tonumber(rec.Kg) or 0, rarity = tostring(t:GetAttribute("Rarity") or "Common"),
 					variant = (rec.Sh and rec.Va ~= "Shiny") and ("Shiny " .. (rec.Va or "")):gsub(" $", "") or rec.Va, value = Econ.Value(rec), why = why, kept = Econ.BulkKept(rec),

@@ -1834,8 +1834,9 @@ end
 -- (the server decides).
 local modeBtn = new("TextButton", gui, { Name = "DepthMode", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(0.5, -300, 1, -10), Size = UDim2.fromOffset(150, 56), BackgroundColor3 = C.deck,
-	BackgroundTransparency = 0.1, Visible = false })
+	BackgroundTransparency = UI.GLASS, Visible = false })
 new("UICorner", modeBtn, { CornerRadius = UDim.new(0, 6) })
+UI.Edge(modeBtn)
 -- a phone (2026-12-01): the plaque and its deck ride in one row above the hotbar, a little smaller (the thumbstick owns
 -- the corner left of the hotbar); PLAQUE_K is that size, the pulse on a mode switch springs back to it
 local PHONE = UI.IsPhone()

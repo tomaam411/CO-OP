@@ -164,7 +164,8 @@ end
 
 -- the hub: who, and the reason a hovered act is dimmed
 local hub = UI.New("Frame", wheel, { Name = "Hub", AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromOffset(CX, CY), Size = UDim2.fromOffset(124, 124),
-	BackgroundColor3 = C.deck, BackgroundTransparency = 0.08, Visible = false })
+	BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, Visible = false })
+UI.Edge(hub)
 UI.New("UICorner", hub, { CornerRadius = UDim.new(0.5, 0) })
 UI.New("UIListLayout", hub, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 	Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder })
@@ -192,9 +193,10 @@ for i = 1, 8 do
 end
 
 -- pages: one strip of tabs above the ring, the current one cream
-local tabsRow = UI.New("Frame", wheel, { BackgroundColor3 = C.deck, BackgroundTransparency = 0.08, AnchorPoint = V2(0.5, 1),
+local tabsRow = UI.New("Frame", wheel, { BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, AnchorPoint = V2(0.5, 1),
 	Position = UDim2.fromOffset(CX, CY - (PHONE and RY + 28 or R + 34)), Size = UDim2.fromOffset(410, PHONE and 38 or 34) })
 UI.New("UICorner", tabsRow, { CornerRadius = UDim.new(0, 5) })
+UI.Edge(tabsRow)
 local pageKeys: { TextLabel } = {}
 for i, key in { "Q", "E" } do
 	pageKeys[i] = UI.Label(tabsRow, key, 14, C.cream, UI.Font.Body, { AnchorPoint = V2(i == 1 and 1 or 0, 0), Position = UDim2.new(i - 1, i == 1 and -6 or 6, 0, 0),
@@ -219,9 +221,10 @@ end
 
 -- the footer line: what you've done together, then the two switches as quiet text toggles
 -- (alone it is just the two toggles)
-local foot = UI.New("Frame", wheel, { BackgroundColor3 = C.deck, BackgroundTransparency = 0.08, AnchorPoint = V2(0.5, 0),
+local foot = UI.New("Frame", wheel, { BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, AnchorPoint = V2(0.5, 0),
 	Position = UDim2.fromOffset(CX, CY + (PHONE and RY + 28 or R + 34)), Size = UDim2.fromOffset(410, 0), AutomaticSize = Enum.AutomaticSize.Y })
 UI.New("UICorner", foot, { CornerRadius = UDim.new(0, 6) })
+UI.Edge(foot)
 UI.New("UIPadding", foot, { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5) })
 UI.New("UIListLayout", foot, { FillDirection = Enum.FillDirection.Vertical, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder })
@@ -257,8 +260,9 @@ local status = UI.Label(gui, "", 17, C.cream, UI.Font.Label, { AnchorPoint = V2(
 -- (a phone: these are timed taps, so 40 pt tall)
 local TAP_H = PHONE and 40 or 34
 local card = UI.New("Frame", gui, { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(360, TAP_H + 54),
-	BackgroundColor3 = C.deck, BackgroundTransparency = 0.03, Visible = false })
+	BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, Visible = false })
 UI.New("UICorner", card, { CornerRadius = UDim.new(0, 8) })
+UI.Edge(card)
 local cardTitle = UI.Label(card, "", 18, C.cream, UI.Font.Label, { Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 22),
 	TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd })
 local yesB = UI.DarkButton(card, "Yes", true)
@@ -294,8 +298,9 @@ if UIS.TouchEnabled then
 	-- Left edge below the admin shortcut, clear of the helm, swim and jump controls.
 	local dock = UDim2.fromOffset(58, 152)
 	local tb = UI.New("TextButton", gui, { Name = "Touch", Text = "", AutoButtonColor = false, AnchorPoint = V2(1, 1),
-		Position = dock, Size = UDim2.fromOffset(46, 46), BackgroundColor3 = C.deck, BackgroundTransparency = 0.15 })
+		Position = dock, Size = UDim2.fromOffset(46, 46), BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS })
 	UI.New("UICorner", tb, { CornerRadius = UDim.new(0.5, 0) })
+	UI.Edge(tb)
 	for _, x in { 16, 30 } do   -- two heads, two shoulders
 		local hd = UI.New("Frame", tb, { AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromOffset(x, 17), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = C.cream })
 		UI.New("UICorner", hd, { CornerRadius = UDim.new(0.5, 0) })

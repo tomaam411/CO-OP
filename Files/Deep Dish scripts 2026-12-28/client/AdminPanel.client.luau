@@ -87,8 +87,9 @@ local gui = new("ScreenGui", nil, { Name = "AdminPanel", ResetOnSpawn = false, D
 
 -- the Admin tab on the left edge
 local tab = new("TextButton", gui, { Name = "Tab", AutoButtonColor = false, Text = "", Position = UDim2.new(0, 0, 0.5, 56),
-	Size = UDim2.fromOffset(34, 66), BackgroundColor3 = C.deck })
+	Size = UDim2.fromOffset(34, 66), BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS })
 new("UICorner", tab, { CornerRadius = UDim.new(0, 5) })
+UI.Edge(tab)
 local tabLabel = UI.Label(tab, "Admin", 16, C.cream, F.Label, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(60, 16), Rotation = -90, TextXAlignment = Enum.TextXAlignment.Center })
 if UI.IsPhone() then   -- a phone (2026-12-01): the left edge is the thumbstick's, so a small flat tab top left under the top bar

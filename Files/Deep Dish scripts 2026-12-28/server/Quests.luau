@@ -52,16 +52,13 @@ local function isAt(pos: Vector3, at: string): boolean
 	return Biomes.InBounds(pos.X, pos.Z) and Biomes.At(pos.X, pos.Z) == at
 end
 
--- fish in the bag a Deliver goal may take (never locked, hooked or held ones), cheapest first, favorites last
+-- fish in the bag a Deliver goal may take (never locked, hooked or held ones), cheapest first
 local function deliverable(p: Player, prof: any, sp: string): { any }
 	local out = {}
 	for _, r in prof.Bag do
 		if r.Sp == sp and not Economy.Protected(p, r) then table.insert(out, r) end
 	end
-	table.sort(out, function(a, b)
-		if (a.Fav == true) ~= (b.Fav == true) then return b.Fav == true end
-		return Econ.Value(a) < Econ.Value(b)
-	end)
+	table.sort(out, function(a, b) return Econ.Value(a) < Econ.Value(b) end)
 	return out
 end
 

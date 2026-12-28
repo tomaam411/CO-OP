@@ -42,6 +42,8 @@ local C = {
 -- names the older scripts use
 C.obsidian, C.brass, C.edge, C.dim, C.gold, C.text, C.line, C.ink2 = C.deck, C.lamp, C.mute, C.inkSoft, C.bronze, C.ink, C.ink, C.ink
 M.Color = C
+M.GLASS = 0.2    -- how see-through a window or panel is (2026-12-28, the user: a small border, a bit more transparent)
+M.EDGE = 0.2     -- and its thin border line (M.Edge)
 
 M.Font = {
 	Title = Enum.Font.Merriweather,
@@ -66,6 +68,11 @@ M.New = new
 function M.Stroke(parent: Instance, color: Color3?, transparency: number?, thickness: number?): UIStroke
 	return new("UIStroke", parent, { Color = color or C.ink, Transparency = transparency or 0, Thickness = thickness or 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+end
+
+-- the thin border every window, panel and tile has
+function M.Edge(parent: Instance): UIStroke
+	return M.Stroke(parent, C.rim, M.EDGE, 1)
 end
 
 function M.Label(parent: Instance, str: string, size: number, color: Color3?, font: Enum.Font?, props: { [string]: any }?): TextLabel
@@ -226,8 +233,9 @@ end
 -- Returns { Root, Body, Close, Title, Sub, SetOpen(bool), IsOpen(), Opened (BindableEvent, fires true / false), Phone }.
 function M.Window(gui: Instance, w: number, h: number, title: string, subtitle: string?, name: string?)
 	local root = new("Frame", gui, { Name = name or "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(w, h), BackgroundColor3 = C.deck, BackgroundTransparency = 0.03, Visible = false, Active = true })
+		Size = UDim2.fromOffset(w, h), BackgroundColor3 = C.deck, BackgroundTransparency = M.GLASS, Visible = false, Active = true })
 	new("UICorner", root, { CornerRadius = UDim.new(0, 8) })
+	M.Edge(root)
 	local scale = new("UIScale", root)
 	-- on a phone (2026-12-01) a slimmer head: the title alone in a 44 px band, a 44 px close button, the body from 50 px
 	local phone = M.IsPhone()

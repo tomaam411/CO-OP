@@ -5,7 +5,7 @@
 -- line beside it: the action, then quietly what it is about when that says something ("Take order  Table 3"). No panel.
 -- The key goes down when the prompt fires. A click or a tap on it presses the prompt (InputHoldBegin / End), like
 -- Roblox's own.
--- shortcut: no hold ring (only Rename restaurant has a HoldDuration, 0.3 s); draw one on PromptButtonHoldBegan if more get one.
+-- shortcut: no hold ring; draw one on PromptButtonHoldBegan if a prompt gets a HoldDuration.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local PPS = game:GetService("ProximityPromptService")
@@ -118,7 +118,7 @@ local function show(p: ProximityPrompt, input: Enum.ProximityPromptInputType)
 	local function fill()
 		local action, about = p.ActionText ~= "" and p.ActionText or "Interact", p.ObjectText
 		line.Text = escape(action)
-		if about ~= "" and not PLAIN[about] and action ~= "Rename restaurant" then
+		if about ~= "" and not PLAIN[about] then
 			line.Text ..= string.format('  <font color="#%s" size="%d">%s</font>', C.soft:ToHex(), s(17), escape(about))
 		end
 	end
@@ -143,7 +143,7 @@ local function show(p: ProximityPrompt, input: Enum.ProximityPromptInputType)
 			-- 2026-12-14 phone: a touch presses only on lift, and only if it began right here and barely moved; it used to
 			-- press on InputBegan, so a camera-turning thumb that slid over the prompt (or the prompt over it) took the order
 			p:InputHoldBegin()
-			-- 2026-12-14: a hold prompt (Rename restaurant, 0.3 s) is held for it after the tap, or it never completes
+			-- 2026-12-14: a hold prompt is held for it after the tap, or it never completes
 			if p.HoldDuration > 0 then
 				task.delay(p.HoldDuration + 0.05, function() p:InputHoldEnd() end)
 			else

@@ -273,10 +273,12 @@ local function notice(title: string, lines: { string }, life: number, big: boole
 	order += 1
 	local slot = new("Frame", stack, { Name = "Notice", BackgroundTransparency = 1, Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = order })
-	local card = new("CanvasGroup", slot, { BackgroundColor3 = C.deck, BackgroundTransparency = 0.06, Size = UDim2.new(1, 0, 0, 0),
+	local card = new("CanvasGroup", slot, { BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(40, 0), GroupTransparency = 1 })
 	new("UICorner", card, { CornerRadius = UDim.new(0, 6) })
 	local body = new("Frame", card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	new("UICorner", body, { CornerRadius = UDim.new(0, 6) })
+	UI.Edge(body).BorderStrokePosition = Enum.BorderStrokePosition.Inner   -- inside the group, so it fades with it
 	new("UIPadding", body, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) })
 	new("UIListLayout", body, { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder })
 	UI.Label(body, title, big and 21 or 18, bad and C.buoy or C.cream, UI.Font.Title, { Size = UDim2.new(1, 0, 0, big and 26 or 23), LayoutOrder = 1,

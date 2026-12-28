@@ -40,7 +40,7 @@ local CARD_H = BODY_H - FOOT
 local GEAR_W = PHONE and math.floor((ROWS_W - 12 - GAP) / 2) or PANEL_W - 12
 local GEAR_H = PHONE and 178 or 186
 local RED = Color3.fromRGB(232, 143, 120)              -- buoy lightened, to read as text on a card
-local GLASS = 0.12                                     -- window and cards slightly see-through (the user, 2026-12-04 c)
+local GLASS = 0.12                                     -- cards slightly see-through (the user, 2026-12-04 c)
 local function commas(n: number): string
 	local s = tostring(math.floor(n))
 	return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -112,7 +112,6 @@ end
 
 -- "Rack" is the name the treasure map and the bestiary watch to roll themselves up
 local win = UI.Window(gui, W, H, PHONE and "Rods" or "Fishing rods", nil, "Rack")
-win.Root.BackgroundTransparency = GLASS
 
 -- the head: the search box left of the close button, "3 of 33 owned" left of the search
 local SEARCH_W = PHONE and math.clamp(W - 566, 80, 170) or 240   -- (a small phone: the title and the toggles need the rest)

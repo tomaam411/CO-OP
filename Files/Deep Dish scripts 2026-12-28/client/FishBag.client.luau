@@ -4,8 +4,8 @@
 -- The name shows over the tile while the pointer is on it and for a moment after you take it in hand; the held tile has
 -- a cream line. Up to 9 tiles in the bar (keys 1-9), only the rest in the bag grid (Bag tile or the ` key). Click a tile / press its key to hold it or put it away.
 -- (2026-12-28, the user) A mutated fish has its mutation written above it, in that mutation's own moving colours. Right-click
--- a fish (long press on touch) for Hold / Favorite / Lock; the server keeps both marks on the bag record and shows them as
--- the Tool attributes Fav and Lock. The bag has a search, two filters and three sorts; they never change the saved order.
+-- a fish (long press on touch) locks or unlocks it: a padlock, never sold, cooked or handed in. The server keeps the mark
+-- on the bag record (Tool attribute Lock). The bag has a search, two filters and three sorts; they never change the saved order.
 -- Drag and drop (2026-11-18, the user: "move the fish around in your inventory and your rod"): press a tile and drag it
 -- onto another (bar or bag) to put it in that place; everything after shifts along. The order is one list for the bar
 -- and the bag, saved in the fishing profile (FishingAction "Order", keys = FishId / "Rod"). A short press stays a click.
@@ -62,9 +62,10 @@ new("UIScale", bar, { Scale = SCALE })
 local CTRL = PHONE and 40 or 30                -- the search box and the toggles
 local HEAD = 10 + CTRL + 6 + CTRL + 4         -- both their rows
 local bagPanel = new("Frame", gui, { Name = "Bag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(TILE + TAG) * SCALE - 16),
-	Size = UDim2.fromOffset(TILE * 8 + 5 * 7 + 20, HEAD + (TILE + 5 + TAG) * (PHONE and 2 or 3) + 6), Active = true, BackgroundColor3 = C.deck, BackgroundTransparency = 0.04, Visible = false })
+	Size = UDim2.fromOffset(TILE * 8 + 5 * 7 + 20, HEAD + (TILE + 5 + TAG) * (PHONE and 2 or 3) + 6), Active = true, BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, Visible = false })
 new("UIScale", bagPanel, { Scale = SCALE })
 new("UICorner", bagPanel, { CornerRadius = UDim.new(0, 8) })
+UI.Edge(bagPanel)
 -- how many fish; the name of the one under the pointer takes its place
 local bagTop = UI.Label(bagPanel, "", SMALL, C.soft, UI.Font.Label, { Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -244, 0, CTRL),
 	TextTruncate = Enum.TextTruncate.AtEnd })
@@ -73,10 +74,10 @@ search.Name, search.AnchorPoint, search.Position, search.Size = "Search", Vector
 search.TextSize = SMALL
 local bagEmpty = UI.Label(bagPanel, "", SMALL, C.mute, UI.Font.Body, { Name = "Empty", Position = UDim2.fromOffset(10, HEAD), Size = UDim2.new(1, -20, 1, -HEAD - 8),
 	TextXAlignment = Enum.TextXAlignment.Center, Visible = false })
-local grid = new("ScrollingFrame", bagPanel, { Position = UDim2.fromOffset(10, HEAD), Size = UDim2.new(1, -20, 1, -HEAD - 6), BackgroundTransparency = 1,
+local grid = new("ScrollingFrame", bagPanel, { Position = UDim2.fromOffset(8, HEAD), Size = UDim2.new(1, -16, 1, -HEAD - 6), BackgroundTransparency = 1,
 	ScrollBarThickness = 4, ScrollBarImageColor3 = C.mute, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y })
 new("UIGridLayout", grid, { CellSize = UDim2.fromOffset(TILE, TILE), CellPadding = UDim2.fromOffset(5, 5 + TAG), SortOrder = Enum.SortOrder.LayoutOrder })
-new("UIPadding", grid, { PaddingTop = UDim.new(0, TAG) })
+new("UIPadding", grid, { PaddingTop = UDim.new(0, TAG), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 2) })   -- (room for the tiles' borders)
 
 -- ---------------------------------------------------------------- a mutation's name in its own colours (MutationAura), moving
 local SWEEP, FLOW, FLASH = 1, 2, 3   -- a glint passes over it (metal, ice, gems) / its two colours wander / two quick flashes
@@ -182,7 +183,7 @@ end
 -- ---------------------------------------------------------------- drag and drop state (wired below the tiles)
 local DRAG_START = 6   -- px the pointer must travel with the button down before a press becomes a drag
 local press: { tool: Tool, tile: TextButton, from: Vector2, input: InputObject }? = nil
-local longTouch: InputObject? = nil   -- the finger that opened the fish menu, until it lifts
+local longTouch: InputObject? = nil   -- the finger that just locked a fish, until it lifts
 local dragging: { tool: Tool, ghost: GuiObject }? = nil
 local suppressClick: Tool? = nil   -- the tile that was just dragged: its MouseButton1Click must not equip it
 
@@ -210,13 +211,19 @@ local function showName(t: Tool?, hold: number?)
 	if hold then task.delay(hold, function() if mine == nameRun then showName(nil) end end) end
 end
 
-local menu: Frame? = nil
-local menuTool: Tool? = nil
-local function closeMenu()
-	if menu then menu:Destroy() end
-	menu, menuTool = nil, nil
+local function toggleLock(tool: Tool)
+	local ok, res = pcall(function()
+		return (RS:WaitForChild(Econ.Remote) :: RemoteFunction):InvokeServer("Lock", tool:GetAttribute("FishId"), tool:GetAttribute("Lock") ~= true)
+	end)
+	if ok and res then return end
+	showName(tool, 2.5)
+	bagTop.Text = "Can't lock right now"
+	local l = nameLabel(tool)   -- the bag may be closed: said over the tile too
+	if l and l:IsA("TextLabel") then
+		l.Text = bagTop.Text
+		task.delay(2.5, function() l.Text = tool.Name end)
+	end
 end
-local openMenu: (Tool, GuiObject) -> ()   -- below
 local refresh: () -> ()
 local function tile(tool: Tool, parent: Instance): TextButton
 	local b = new("TextButton", parent, { Name = "Tile", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(TILE, TILE) })
@@ -225,8 +232,7 @@ local function tile(tool: Tool, parent: Instance): TextButton
 	local isFish = typeof(species) == "string"
 	b.BackgroundColor3, b.BackgroundTransparency = C.well, FACE
 	new("UICorner", b, { CornerRadius = UDim.new(0, 3) })
-	local heldLine = UI.Stroke(b, C.cream, 0, 2)   -- only on the tile in your hand
-	heldLine.Name, heldLine.Enabled = "Held", false
+	UI.Edge(b).Name = "Held"   -- cream on the tile in your hand (sync)
 	modelIcon(b, tool)
 	local words, mutId = mutationOf(tool)
 	if words and mutId then mutationTag(b, Mutations.Get(mutId).Name, mutId) end   -- ("Shiny Toxic" would shrink to nothing: its full name is in the name line)
@@ -239,30 +245,26 @@ local function tile(tool: Tool, parent: Instance): TextButton
 		local dot = new("Frame", b, { Name = "Rarity", BackgroundColor3 = Rarity.Get(tool:GetAttribute("Rarity")).Color, AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(8, 8), ZIndex = 2 })
 		new("UICorner", dot, { CornerRadius = UDim.new(1, 0) })
-		-- the player's own marks, in the left corner under the slot number
-		local marks = new("Frame", b, { Name = "Marks", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 5), Size = UDim2.fromOffset(12, 40), ZIndex = 3 })
-		new("UIListLayout", marks, { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder })
-		local star = UI.Label(marks, "★", 14, C.cream, UI.Font.Label, { Name = "Fav", Size = UDim2.fromOffset(12, 12), TextXAlignment = Enum.TextXAlignment.Center,
-			TextStrokeColor3 = C.well, TextStrokeTransparency = 0.4 })
-		local lock = new("Frame", marks, { Name = "Lock", BackgroundTransparency = 1, Size = UDim2.fromOffset(12, 12), LayoutOrder = 1 })
+		-- its padlock, in the left corner under the slot number
+		local lock = new("Frame", b, { Name = "Lock", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 5), Size = UDim2.fromOffset(12, 12), ZIndex = 3 })
 		local shackle = new("Frame", lock, { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(4, 6) })
 		new("UICorner", shackle, { CornerRadius = UDim.new(0.5, 0) })
 		UI.Stroke(shackle, C.cream, 0, 1.5)
 		new("UICorner", new("Frame", lock, { BackgroundColor3 = C.cream, Position = UDim2.fromOffset(1, 5), Size = UDim2.fromOffset(10, 7) }), { CornerRadius = UDim.new(0, 1) })
-		local function mark() star.Visible, lock.Visible = tool:GetAttribute("Fav") == true, tool:GetAttribute("Lock") == true end
+		local function mark() lock.Visible = tool:GetAttribute("Lock") == true end
 		mark()
-		local conns = { tool:GetAttributeChangedSignal("Lock"):Connect(mark), tool:GetAttributeChangedSignal("Fav"):Connect(function()
+		local conn = tool:GetAttributeChangedSignal("Lock"):Connect(function()
 			mark()
-			refresh()   -- the Favorites filter
-		end) }
-		b.Destroying:Connect(function() for _, c in conns do c:Disconnect() end end)
+			refresh()   -- the Locked filter
+		end)
+		b.Destroying:Connect(function() conn:Disconnect() end)
 		b.SecondaryActivated:Connect(function(input: InputObject)
 			if dragging then return end
 			if input.UserInputType == Enum.UserInputType.Touch then   -- the finger is still down: lifting it is no tap
 				suppressClick, longTouch = tool, press and press.input or input
 			end
 			press = nil
-			openMenu(tool, b)
+			toggleLock(tool)
 		end)
 	end
 	local kg = tool:GetAttribute("Weight")
@@ -371,19 +373,23 @@ local function sync(cache: { [Tool]: TextButton }, parent: Instance, shown: { [T
 		b.LayoutOrder = i
 		local slot = b:FindFirstChild("Slot")
 		if slot and slot:IsA("TextLabel") then slot.Text = numbered and tostring(i) or "" end
-		local marks = b:FindFirstChild("Marks")
-		if marks and marks:IsA("Frame") then marks.Position = UDim2.fromOffset(4, numbered and 5 + SMALL or 5) end
+		local lock = b:FindFirstChild("Lock")
+		if lock and lock:IsA("Frame") then lock.Position = UDim2.fromOffset(4, numbered and 5 + SMALL or 5) end
 		local line = b:FindFirstChild("Held")
-		if line and line:IsA("UIStroke") then line.Enabled = t == inHand end
+		if line and line:IsA("UIStroke") then
+			local mine = t == inHand
+			line.Color, line.Transparency, line.Thickness = mine and C.cream or C.rim, mine and 0 or UI.EDGE, mine and 2 or 1
+		end
 	end
 end
 
 local bagTile = new("TextButton", bar, { Name = "BagTile", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(UI.IsPhone() and TILE or 44, TILE),
 	BackgroundColor3 = C.well, BackgroundTransparency = FACE, LayoutOrder = 100 })   -- always last in the bar
 new("UICorner", bagTile, { CornerRadius = UDim.new(0, 3) })
+UI.Edge(bagTile)
 local bagLabel = UI.Label(bagTile, "Bag", SMALL, C.cream, UI.Font.Label, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
 
--- the bag's toggles: Favorites and Mutated leave fish out, one of the other three sorts what is left (off = your own order)
+-- the bag's toggles: Locked and Mutated leave fish out, one of the other three sorts what is left (off = your own order)
 local filters: { [string]: boolean } = {}
 local sortBy: string? = nil
 local SORT: { [string]: (Tool) -> number } = {
@@ -393,7 +399,7 @@ local SORT: { [string]: (Tool) -> number } = {
 }
 local function passes(t: Tool): boolean
 	local words = mutationOf(t)
-	if filters.Favorites and t:GetAttribute("Fav") ~= true then return false end
+	if filters.Locked and t:GetAttribute("Lock") ~= true then return false end
 	if filters.Mutated and not words then return false end
 	local q = search.Text:lower():match("^%s*(.-)%s*$") :: string
 	return q == "" or string.find(((words and words .. " " or "") .. t.Name):lower(), q, 1, true) ~= nil
@@ -439,7 +445,6 @@ local function rebuild()
 		if inHand then showName(inHand, 2.5) end
 	end
 	if named and not table.find(order, named) then showName(nil) end   -- dropped or sold under the pointer: no MouseLeave comes
-	if menuTool and not table.find(order, menuTool) then closeMenu() end
 end
 function refresh()
 	if queued then return end
@@ -447,44 +452,8 @@ function refresh()
 	task.defer(rebuild)
 end
 
--- ---------------------------------------------------------------- the menu on a fish
-local function ask(row: TextButton, action: string, tool: Tool, on: boolean)
-	local ok, res, msg = pcall(function() return (RS:WaitForChild(Econ.Remote) :: RemoteFunction):InvokeServer(action, tool:GetAttribute("FishId"), on) end)
-	if menuTool ~= tool or not row.Parent then return end   -- closed, or on another fish by now
-	if ok and res then closeMenu() else row.Text = ok and msg ~= "" and msg or "Try again" end
-end
-function openMenu(tool: Tool, at: GuiObject)
-	closeMenu()
-	local rowH, w = PHONE and 60 or 34, 150
-	local fav, lock = tool:GetAttribute("Fav") == true, tool:GetAttribute("Lock") == true
-	local m = new("Frame", gui, { Name = "FishMenu", BackgroundColor3 = C.well, Active = true, ZIndex = 20, Size = UDim2.fromOffset(w, rowH * 3 + 8) })
-	new("UICorner", m, { CornerRadius = UDim.new(0, 5) })
-	new("UIPadding", m, { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) })
-	new("UIListLayout", m, { SortOrder = Enum.SortOrder.LayoutOrder })
-	new("UIScale", m, { Scale = SCALE })
-	local function row(text: string, i: number, click: (TextButton) -> ())
-		local r = UI.DarkRow(m, text, i)
-		r.Size, r.TextSize, r.BackgroundColor3 = UDim2.new(1, 0, 0, rowH), SMALL, C.plank
-		new("UICorner", r, { CornerRadius = UDim.new(0, 3) })
-		r.Activated:Connect(function() click(r) end)
-	end
-	row(held() == tool and "Put away" or "Hold", 1, function()
-		local char = player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		closeMenu()
-		if hum then toggle(hum, tool) end
-	end)
-	row(fav and "Unfavorite" or "Favorite", 2, function(r) ask(r, "Favorite", tool, not fav) end)
-	row(lock and "Unlock" or "Lock", 3, function(r) ask(r, "Lock", tool, not lock) end)
-	-- beside the tile (its name and picture stay in view), never past the screen's edges
-	local p, s, mw, mh = at.AbsolutePosition - gui.AbsolutePosition, at.AbsoluteSize, w * SCALE, (rowH * 3 + 8) * SCALE
-	m.Position = UDim2.fromOffset(if p.X + s.X + 4 + mw <= gui.AbsoluteSize.X then p.X + s.X + 4 else p.X - mw - 4, math.max(4, math.min(p.Y, gui.AbsoluteSize.Y - mh - 4)))
-	menu, menuTool = m, tool
-end
-
 local function openBag(on: boolean)
 	bagPanel.Visible = on
-	closeMenu()
 	if not on then
 		search:ReleaseFocus()
 		search.Text = ""
@@ -502,13 +471,12 @@ do
 		return b
 	end
 	local x = 10
-	for _, f in { { "Favorites", 104 }, { "Mutated", 96 } } :: { any } do
+	for _, f in { { "Locked", 88 }, { "Mutated", 96 } } :: { any } do
 		local b = toggleButton(f[1], x, f[2])
 		x += f[2] + 6
 		b.Activated:Connect(function()
 			filters[f[1]] = not filters[f[1]]
 			b:SetAttribute("Selected", filters[f[1]])
-			closeMenu()
 			refresh()
 		end)
 	end
@@ -520,7 +488,6 @@ do
 		b.Activated:Connect(function()
 			sortBy = if sortBy == s[1] then nil else s[1]
 			for name, other in sorts do other:SetAttribute("Selected", name == sortBy) end
-			closeMenu()
 			refresh()
 		end)
 	end
@@ -601,7 +568,6 @@ UIS.InputChanged:Connect(function(input: InputObject)
 		end
 		new("UIScale", ghost, { Scale = SCALE * 1.08 })
 		ghost.Parent = gui
-		closeMenu()
 		dragging = { tool = press.tool, ghost = ghost }
 	end
 	dragging.ghost.Position = UDim2.fromOffset(pos.X, pos.Y)
@@ -657,10 +623,4 @@ UIS.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == Enum.KeyCode.Backquote then
 		openBag(not bagPanel.Visible)
 	end
-end)
-UIS.InputBegan:Connect(function(input)   -- a press anywhere else closes the fish menu
-	local kind = input.UserInputType
-	if not menu or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.MouseButton2 and kind ~= Enum.UserInputType.Touch) then return end
-	local p, s = menu.AbsolutePosition, menu.AbsoluteSize
-	if input.Position.X < p.X or input.Position.X > p.X + s.X or input.Position.Y < p.Y or input.Position.Y > p.Y + s.Y then closeMenu() end
 end)

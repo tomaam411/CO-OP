@@ -7,7 +7,7 @@
 -- CloudField (the STORM clouds only: its fair-weather sphere heaps are off, the brief bans sphere clouds),
 -- AtmosphereClient (light, fog, post effects). This script adds:
 --   the CLOUDS     FlatClouds' formations (seven kinds, every cloud from its own seed), each its own Model in
---                  workspace.DynamicClouds with one MeshPart per layer and tone: Base_*, Main_*, Secondary_*, Highlight_*
+--                  workspace.DynamicClouds with one MeshPart per tone (Tone1 is lit, the last one shadow)
 --   light          streaks out of the sun (Beams), sun glow discs, floating glints (particles)
 -- HOW THE CLOUDS ARE MADE. FlatClouds.Build() returns triangle meshes; each is built as an EditableMesh (as SkyDome
 -- does), frozen to plain content and made a MeshPart (sheetPart below; a published game needs the experience setting
@@ -30,7 +30,7 @@
 -- The far banks only sway: they keep the places where the sun and the moon rise and set clear (the GATES).
 -- WEATHER. Sunny shows a bit over half of the clouds, Windy more, Cloudy all (each cloud has the cloud cover it
 -- needs). Grey weather (gloom 0.5 .. 0.82) fades them all out and the storm clouds take over (SkyClouds).
--- COLOUR. Five tones per cloud from the palette of the hour: warm white in the morning, bright white with blue
+-- COLOUR. A few even tones per cloud, lit to shadow, from the palette of the hour: warm white in the morning, bright white with blue
 -- shadows at noon, orange / pink / gold at sunset (clouds near the low sun take its glow), dark blue shapes at night
 -- with a little moonlight on the ones near the moon. Each cloud has its own slight tint; the far banks take some of
 -- the horizon's colour.
@@ -97,7 +97,7 @@ local function sheetPart(m: Clouds.Mesh): MeshPart
 	-- Precise: Automatic drew a spiky decimated LOD on far sky meshes (v1)
 	local part = AssetService:CreateMeshPartAsync(content,
 		{CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise})
-	part.Name = Clouds.LAYER_NAMES[m.layer] .. "_" .. Clouds.TONE_NAMES[m.tone]
+	part.Name = "Tone" .. m.tone
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 	part.Material = Enum.Material.Neon
 	part.DoubleSided = true
@@ -221,7 +221,7 @@ local function setCover(v: number)
 end
 local Dawn = require(script.Parent.Menu.Dawn)
 local bandCF: {CFrame} = table.create(#Clouds.BANDS, CFrame.identity)
-local seen: {Color3} = table.create(5, Color3.new())
+local seen: {Color3} = table.create(Clouds.TONES, Color3.new())
 local parts: {BasePart} = {}
 local cfs: {CFrame} = {}
 RunService:BindToRenderStep("DeepDishSkyClock", Enum.RenderPriority.First.Value, function()
@@ -308,24 +308,22 @@ RunService.RenderStepped:Connect(function(dt: number)
 				coverNow = math.max(coverNow, Clouds.Covers(d, x, y) * d.shade * (1 - c.t))
 			end
 			if m then
-				-- its five tones as SEEN (highlight, white, pale blue, blue-grey, fold), then as the Neon Color3 that shows them
+				-- its tones as SEEN, from lit to shadow in even steps, then as the Neon Color3 that shows them
 				local dot = dir:Dot(ld)
 				local toBody = math.max(dot, 0)
 				local glowK = toBody * toBody * b.k         -- it stands near the light body
 				local lowSun = b.low * b.sunK               -- morning and evening: 1 with the sun on the horizon
 				local warm = glowK * lowSun                 -- near a low sun: it takes the sun's glow
 				local away = (0.5 - 0.5 * dot) * lowSun     -- across the sky from a low sun: its whites cool toward the shadow colour
-				seen[1] = lit:Lerp(GOLD, (0.32 + 0.2 * d.warm) * lowSun):Lerp(m.glow, 0.3 * warm)
-				seen[2] = lit:Lerp(m.body, 0.09 + 0.05 * d.cool + 0.2 * away):Lerp(m.glow, 0.22 * warm)
-				seen[3] = lit:Lerp(m.body, 0.3 + 0.08 * d.cool + 0.14 * away)
-				seen[4] = lit:Lerp(m.body, 0.6 + 0.1 * d.cool)
-				seen[5] = lit:Lerp(m.body, 0.86 + 0.08 * d.cool)
 				local haze, behind = HAZE[d.band], d.band == Clouds.HIGH and sky or m.hor
-				for i = 1, 5 do
+				for i = 1, Clouds.TONES do
+					local s = (i - 0.5) / Clouds.TONES
+					local col = lit:Lerp(GOLD, (0.32 + 0.2 * d.warm) * lowSun * (1 - s))
+						:Lerp(m.body, 0.03 + (0.68 + 0.06 * d.cool) * s + 0.18 * away):Lerp(m.glow, 0.3 * warm * (1 - s))
 					-- while fading with the weather the colours go most of the way to the sky first; at night they sink
-					-- toward it, the bright tones of a cloud near the moon a little less (moonlight)
-					local dim = math.max(c.t * 0.6, night * (i <= 2 and 1 - 0.45 * glowK or 1))
-					seen[i] = Palette.NeonIn(seen[i]:Lerp(behind, haze):Lerp(sky, dim):Lerp(fogC, fogT))
+					-- toward it, the lit tones of a cloud near the moon a little less (moonlight)
+					local dim = math.max(c.t * 0.6, night * (1 - 0.45 * glowK * (1 - s)))
+					seen[i] = Palette.NeonIn(col:Lerp(behind, haze):Lerp(sky, dim):Lerp(fogC, fogT))
 				end
 				for _, s in c.sheets do
 					local col = seen[s.tone]

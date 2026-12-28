@@ -41,10 +41,11 @@ local TIER = {   -- per tier: how loud the moment is
 local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), { Name = "SpecialCatch", ResetOnSpawn = false, DisplayOrder = 20,
 	IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 local banner = new("Frame", gui, { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -220),
-	Size = UDim2.fromOffset(520, 150), BackgroundColor3 = C.deck, BackgroundTransparency = 0.03, Visible = false, Active = false })
+	Size = UDim2.fromOffset(520, 150), BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, Visible = false, Active = false })
 if UI.IsPhone() then new("UIScale", banner, { Scale = UI.PhoneScale }) end   -- a phone (2026-12-01): the same scale as the menus
 local REST_Y = UI.IsPhone() and 8 or 170   -- (a phone: at the top, under the top bar; at 170 it sat on the hotbar)
 new("UICorner", banner, { CornerRadius = UDim.new(0, 8) })
+UI.Edge(banner)
 local vp = new("ViewportFrame", banner, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(170, 130), BackgroundTransparency = 1,
 	Ambient = Color3.fromRGB(170, 170, 170), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.4, -1, -0.3) })
 local wm = new("WorldModel", vp)

@@ -18,7 +18,7 @@
 --   Economy & progression (2026-11-19, additive; written only through Economy, read with M.Profile):
 --   XP = total XP (the level is derived, EconomyConfig.LevelOf), LvPaid = highest level whose reward was paid,
 --   Found = { [biome] = true } places discovered, Claimed = { [key] = true } one-time rewards paid,
---   Boats = { [type] = true } boats bought, Bag[i].Lock = true: never sold; Bag[i].Fav = true: a favorite, stays out of Sell all
+--   Boats = { [type] = true } boats bought, Bag[i].Lock = true: never sold
 --   Quests = { A = { [questId] = { P = { count per goal } } }, D = { [questId] = os.time of the last hand-in } } the quest
 --   boards (2026-11-24, additive; written only through Quests). The old random Contracts board was dropped that day:
 --   a profile's Contracts key is no longer read, so it falls away at the next save.
@@ -35,7 +35,8 @@
 --   Sizes = { [class] = n }, Mutated = n } personal records; brief = { Sp, Kg, Sz, Sc, Va, Od, At } (2026-12-10, additive).
 --   Bag[i].Od = the catch's odds, 1 in Od (CatchOdds; nil for older and debug fish). Bag[i].Sz is a FishSizes class
 --   since 2026-12-10: older Mini / Medium / Big are renamed at load.
---   Restaurant = { Name = the RAW name the owner typed ("" = the default sign), Level = 1..2 } the player's FISH & DINE,
+--   Restaurant = { Name = the RAW name the owner typed ("" = the default sign), Level = 1..2,
+--   Fish = { Sp, Va, Sh, Id } the look of the catch on its sign (nil = the Blue Tang), kept after that fish is gone } the player's FISH & DINE,
 --   which follows them to whichever Start<k> pier they get (2026-12-13, additive; RestaurantSign.server filters the name
 --   each time it is shown; RestaurantConfig.CleanName is the name rule)
 -- Safety: UpdateAsync only, with a 90 s session lease renewed by the 30 s autosave; a load that throws or finds a live
@@ -78,7 +79,7 @@ type Profile = { Schema: number, Log: { [string]: any }, Bag: { any }, Total: nu
 	Crew: { [string]: { [string]: number } }, Pantry: { [string]: number }, CookBest: { [string]: number },
 	CookXP: number, CookPaid: number, CookStats: { N: number, R: { [string]: number }, S: { [string]: number } },
 	Settings: { [string]: number | boolean }, Dex: { [string]: { [string]: { T: number, K: number } } }, Records: any,
-	Restaurant: { Name: string, Level: number }, ChartV1: string, StoryStep: string? }
+	Restaurant: { Name: string, Level: number, Fish: any? }, ChartV1: string, StoryStep: string? }
 type Entry = { profile: Profile, state: string, token: string, dirty: boolean, key: string }
 local entries: { [Player]: Entry } = {}
 
@@ -251,6 +252,7 @@ local function load(p: Player): Entry
 	for _, r in prof.Bag do   -- a fish left on a cutting board (crash, leave) comes back
 		if type(r) == "table" then
 			r.Cooking = nil
+			if r.Fav then r.Lock, r.Fav = true, nil end   -- (2026-12-28) favorites are locks now
 			r.Sz = FishSizes.Norm(r.Sz)   -- (2026-12-10) Mini / Medium / Big -> Tiny / Normal / Large
 			if not Mutations.Get(r.Va) then r.Va = nil end
 			-- (2026-12-10) appraisal: Sh = Shiny for good, Ap = times appraised, Kg0 = the weight it was caught at
@@ -354,6 +356,10 @@ local function load(p: Player): Entry
 	if type(loaded.Restaurant) == "table" then   -- (2026-12-13) a bad name falls back to the default sign, never blocks a save
 		prof.Restaurant.Name = RestCfg.CleanName(loaded.Restaurant.Name) or ""
 		prof.Restaurant.Level = math.clamp(math.floor(num(loaded.Restaurant.Level) or 1), 1, 2)
+		local f = loaded.Restaurant.Fish
+		if type(f) == "table" and type(f.Sp) == "string" and FishBuilder.Has(f.Sp) then
+			prof.Restaurant.Fish = { Sp = f.Sp, Va = Mutations.Get(f.Va) and f.Va or nil, Sh = f.Sh == true or nil, Id = type(f.Id) == "string" and f.Id or nil }
+		end
 	end
 	if type(loaded.Pantry) == "table" then   -- known ingredients, whole counts
 		prof.Pantry = {}
@@ -667,14 +673,14 @@ local function findTool(p: Player, id: string): Tool?
 	return nil
 end
 
--- the player's own marks on a fish (key = "Lock" / "Fav"): on the saved record, and on its Tool for the hotbar to show
-function M.MarkFish(p: Player, id: any, key: string, on: boolean): boolean
+-- the player's lock on a fish: on the saved record, and on its Tool for the hotbar to show
+function M.LockFish(p: Player, id: any, on: boolean): boolean
 	local rec = M.FishRec(p, id)
 	if not rec then return false end
-	rec[key] = on or nil
+	rec.Lock = on or nil
 	M.Touch(p)
 	local tool = findTool(p, id)
-	if tool then tool:SetAttribute(key, rec[key]) end
+	if tool then tool:SetAttribute("Lock", rec.Lock) end
 	return true
 end
 
@@ -743,7 +749,7 @@ local function buildTool(rec: any): Tool?
 	-- the tier comes from the species now (saved fish carry the tier of the day they were caught: "Exotic" before 7 tiers)
 	local spec = CFG.Species[rec.Sp]
 	for k, v in { FishId = rec.Id, Species = rec.Sp, Weight = rec.Kg, Size = rec.Sz, Scale = rec.Sc, Rarity = spec and spec.Rarity or rec.Ra,
-		Variant = rec.Va, Value = Econ.Value(rec), CaughtAt = rec.At, Odds = rec.Od, Lock = rec.Lock, Fav = rec.Fav, Shiny = rec.Sh, Appraised = rec.Ap, CaughtKg = rec.Kg0, Depth = rec.Dp } do
+		Variant = rec.Va, Value = Econ.Value(rec), CaughtAt = rec.At, Odds = rec.Od, Lock = rec.Lock, Shiny = rec.Sh, Appraised = rec.Ap, CaughtKg = rec.Kg0, Depth = rec.Dp } do
 		tool:SetAttribute(k, v)
 	end
 	return tool
@@ -872,9 +878,16 @@ end
 
 -- (2026-12-13) the player's restaurant { Name, Level } (read-only for callers), and its raw name (RestaurantSign.server
 -- has already checked it with RestaurantConfig.CleanName and the text filter)
-function M.Restaurant(p: Player): { Name: string, Level: number }?
+function M.Restaurant(p: Player): { Name: string, Level: number, Fish: any? }?
 	local e = entries[p]
 	return e and e.profile.Restaurant or nil
+end
+-- the catch on the sign, as a copy of its look (rec = a bag record), or nil for the baked fish
+function M.SetSignFish(p: Player, rec: any?)
+	local e = entries[p]
+	if not e then return end
+	e.profile.Restaurant.Fish = rec and { Sp = rec.Sp, Va = rec.Va, Sh = rec.Sh, Id = rec.Id } or nil
+	e.dirty = true
 end
 function M.SetRestaurantName(p: Player, name: string)
 	local e = entries[p]

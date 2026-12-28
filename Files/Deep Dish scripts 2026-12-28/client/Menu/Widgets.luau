@@ -254,8 +254,9 @@ function W.Panel(parent: Instance, name: string, title: string, w: number, h: nu
 	local scale = new("UIScale", root)
 	-- inset, so the sign can hang over the corner (a CanvasGroup clips at its edge)
 	local plate = new("Frame", root, { Name = "Plate", Position = UDim2.fromOffset(10, 14), Size = UDim2.new(1, -10, 1, -14),
-		BackgroundColor3 = C.deck, BackgroundTransparency = 0.03, Active = true })
+		BackgroundColor3 = C.deck, BackgroundTransparency = UI.GLASS, Active = true })
 	new("UICorner", plate, { CornerRadius = UDim.new(0, 8) })
+	UI.Edge(plate).BorderStrokePosition = Enum.BorderStrokePosition.Inner   -- (the CanvasGroup clips at the plate's edge)
 	local sign = W.Label(root, title, 25, C.ink, W.Bold, { Name = "Title", BackgroundColor3 = C.cream, BackgroundTransparency = 0, ZIndex = 2,
 		Size = UDim2.fromOffset(0, 50), AutomaticSize = Enum.AutomaticSize.X })
 	new("UICorner", sign, { CornerRadius = UDim.new(0, 3) })

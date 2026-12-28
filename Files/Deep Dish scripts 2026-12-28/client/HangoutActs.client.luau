@@ -85,10 +85,11 @@ local tiles: { [string]: TextButton } = {}
 local function tile(order: number, act: string, draw: (Frame) -> ())
 	local b = UI.New("TextButton", bar, { Name = act, Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(46, 46), LayoutOrder = order })
-	local face = UI.New("Frame", b, { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Color.deck, BackgroundTransparency = 0.08 })
+	local face = UI.New("Frame", b, { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Color.deck, BackgroundTransparency = UI.GLASS })
 	draw(face)
 	local ink = face:GetDescendants()
 	UI.New("UICorner", face, { CornerRadius = UDim.new(0, 6) })
+	UI.Edge(face)
 	UI.Hover(b, nil, face)
 	b:GetAttributeChangedSignal("Selected"):Connect(function()
 		local on = b:GetAttribute("Selected") == true

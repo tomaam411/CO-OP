@@ -440,8 +440,8 @@ function M.Request(p: Player, action: any, a: any, b: any): (boolean, string, an
 		end
 	elseif action == "BuyBoat" then
 		ok, msg = buyBoat(p, a)
-	elseif action == "Lock" or action == "Favorite" then   -- a = FishId, b = true / false: a locked fish is never sold, a favorite not by Sell all
-		ok = typeof(b) == "boolean" and Data.MarkFish(p, a, action == "Lock" and "Lock" or "Fav", b)
+	elseif action == "Lock" then   -- a = FishId, b = true / false: a locked fish is never sold
+		ok = typeof(b) == "boolean" and Data.LockFish(p, a, b)
 	end
 	M.Push(p)
 	return ok, msg, extra
