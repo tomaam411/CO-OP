@@ -41,8 +41,8 @@ M.WeightClamp = { 0.4, 3 }   -- (2026-12-10: was 0.5..3; the six size classes re
 M.Mutation = {
 	Shiny = 1.85, Silver = 1.2, Albino = 1.3, Glowing = 1.4, Electric = 1.6,
 	Golden = 2.5, Amber = 2.5, Iced = 2.5, Toxic = 2.5, Shadow = 3, Diamond = 3.5, Frozen = 4,
-	Prismatic = 5, Rainbow = 5.5, Crystal = 6, Magma = 6.5, Corrupted = 8, Celestial = 9,
-	Coralborn = 10, Starfallen = 12, Stormbound = 15,
+	Prismatic = 5, Rainbow = 5.5, Crystal = 6, Magma = 6.5, Corrupted = 8,
+	Coralborn = 10, Celestial = 12, Starfallen = 12, Stormbound = 15,
 	Sunblessed = 2, Blossom = 1,
 }
 -- size class (shared/FishSizes) on top of the weight: a Colossal is a jackpot, not just a heavy fish
@@ -219,6 +219,10 @@ M.Discoveries = {} :: { [string]: { XP: number } }   -- XP only: finding a place
 for _, i in M.Islands do
 	table.insert(M.Places, { Id = i.Id, Name = i.Name })
 	M.Discoveries[i.Id] = { XP = i.XP }
+end
+for _, w in (require(RS:WaitForChild("Waters")) :: any).List do   -- the named waters inside the biomes (2026-12-28)
+	table.insert(M.Places, { Id = w.Id, Name = w.Name })
+	M.Discoveries[w.Id] = { XP = w.XP }
 end
 M.PlaceName = {} :: { [string]: string }
 for _, p in M.Places do M.PlaceName[p.Id] = p.Name end

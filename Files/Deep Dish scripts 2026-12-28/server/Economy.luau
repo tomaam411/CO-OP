@@ -17,6 +17,7 @@ local Econ = require(RS:WaitForChild("EconomyConfig")) :: any
 local F = require(RS:WaitForChild("FishingConfig")) :: any
 local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local Biomes = require(RS:WaitForChild("Biomes")) :: any
+local Waters = require(RS:WaitForChild("Waters")) :: any
 local Chart = require(RS:WaitForChild("SeaChart"))
 local Data = require(script.Parent:WaitForChild("FishingData")) :: any
 local Mutations = require(RS:WaitForChild("Mutations")) :: any   -- (2026-12-10) catch achievements
@@ -487,6 +488,8 @@ function M.Start(pushEvent: RemoteEvent)
 						end
 						local place = Biomes.At(pos.X, pos.Z)
 						if not prof.Found[place] then M.Discover(p, place) end
+						local water = Waters.At(pos.X, pos.Z, place)
+						if water and not prof.Found[water] then M.Discover(p, water) end
 					end
 					local here = ""
 					for _, isl in Econ.Islands do

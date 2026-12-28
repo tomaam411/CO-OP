@@ -13,6 +13,7 @@ local Lighting = game:GetService("Lighting")
 local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
 local Biomes = require(RS:WaitForChild("Biomes")) :: any
+local Waters = require(RS:WaitForChild("Waters")) :: any
 -- 2026-12-28: the void outside the map is a region of its own, "Void", once VoidZone.Open is true (nothing lives there yet)
 local VoidZone = require(RS:WaitForChild("VoidZone")) :: any
 local function regionAt(x: number, z: number): string return VoidZone.Region(x, z) or Biomes.At(x, z) end
@@ -119,7 +120,11 @@ end
 -- smí se hejno pohybovat na tomto místě? jen ve svém biomu a nejvýš RoamRadius od místa vzniku
 local function inArea(s: any, p: Vector3): boolean
 	if (Vector3.new(p.X - s.home.X, 0, p.Z - s.home.Z)).Magnitude > (s.spec.Roam or CFG.RoamRadius) then return false end
-	return inSea(p.X, p.Z) and s.biomes[regionAt(p.X, p.Z)] == true
+	if not inSea(p.X, p.Z) then return false end
+	local biome = regionAt(p.X, p.Z)
+	if s.biomes[biome] then return true end
+	local water = Waters.At(p.X, p.Z, biome)
+	return water ~= nil and s.biomes[water] == true
 end
 local function depthRange(spec: any, x: number, z: number, fromY: number?): (number, number)
 	local floor = floorAt(x, z, fromY) + 2.5
@@ -233,7 +238,9 @@ end
 
 -- ===== počasí -> šance druhů (připraveno pro vzácné ryby) =====
 local weather = RS:WaitForChild("Weather")
-local function weatherWeights(biome: string?): any
+-- water: the named water (shared/Waters) at that spot, if any: its own fish join, its favourites weigh more
+local function weatherWeights(biome: string?, water: string?): any
+	local more = water and Waters.ById[water].More or {}
 	local state = weather:GetAttribute("State") or ""
 	local nextState = weather:GetAttribute("NextState") or ""
 	local mult = {
@@ -250,7 +257,11 @@ local function weatherWeights(biome: string?): any
 		if spec.Event and RS:GetAttribute("EventFish_" .. name) ~= nil then continue end   -- on someone's line: there is only one
 		local w = spec.Weight * mult[Rarity.Odds(spec.Rarity)]   -- weather odds per odds class (Epic = Rare, Unique = Exotic...)
 		if spec.Night and not night then w = 0 end
-		if biome and not biomesOf(spec)[biome] then w = 0 end
+		if biome then
+			local set = biomesOf(spec)
+			if not (set[biome] or (water and set[water])) then w = 0 end
+		end
+		w *= more[name] or 1
 		if spec.Weather then
 			local m = spec.Weather[state] or spec.Weather[nextState]
 			if spec.Weather.Only and not m then w = 0 end
@@ -331,7 +342,7 @@ local function spawnSchool(forceName: string?, forcePos: Vector3?, forceVariant:
 		end
 		if x and z then
 			local biome = regionAt(x, z)
-			local list = weatherWeights(biome)
+			local list = weatherWeights(biome, Waters.At(x, z, biome))
 			if biome == CFG.Starter.Biome then   -- the starter reef: hunters rare, calm reef fish common (wild schools only)
 				local adj = {}
 				for name, e in list do
@@ -431,9 +442,9 @@ debugSpawn.Parent = game:GetService("ServerStorage")
 -- same table the rod uses), for checking biome / weather / night gating in Studio tests
 local debugWeights = Instance.new("BindableFunction")
 debugWeights.Name = "FishDebugWeights"
-debugWeights.OnInvoke = function(biome: string): { [string]: number }
+debugWeights.OnInvoke = function(biome: string, water: string?): { [string]: number }
 	local out = {}
-	for name, e in weatherWeights(biome) do out[name] = e.Weight end
+	for name, e in weatherWeights(biome, water) do out[name] = e.Weight end
 	return out
 end
 debugWeights.Parent = game:GetService("ServerStorage")

@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local F = require(RS:WaitForChild("FishingConfig")) :: any
+local Waters = require(RS:WaitForChild("Waters")) :: any
 local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local UI = require(RS:WaitForChild("UITheme")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
@@ -107,7 +108,7 @@ end
 local function habitat(spec: any): string
 	local names = {}
 	for _, b in spec.Biomes or { "UltraShallow" } do
-		local info = F.Biomes[b]
+		local info = F.Biomes[b] or Waters.ById[b]
 		if info and not table.find(names, info.Label) then table.insert(names, info.Label) end
 	end
 	local s = table.concat(names, ", ")

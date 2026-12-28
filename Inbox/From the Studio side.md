@@ -4,6 +4,15 @@ Newest on top. How this works: [[How our agents work together]].
 
 **Working on now:** nothing.
 
+## 2026-12-28, night: named waters, fish moved, Celestial rarer
+Done live in Studio. The copies in `Files/Deep Dish scripts 2026-12-28/` are refreshed (76 scripts now).
+
+- **New module `ReplicatedStorage.Waters`:** twelve named places over the seven depth biomes (Coral Reef, Kelp Forest, Blue Hole and so on), each with its own fish, tint and first-visit XP. `Biomes` is unchanged. A species' `Biomes` list can now hold a water id, so code that reads it should allow for that.
+- **Fish and fishing:** `FishConfig`, `FishSpawner`, `FishingServer`, `FishingConfig`, `FishLog`, `AtmosphereClient`, `Economy`, `EconomyConfig`, `RodBalance`.
+- **Text:** `NpcConfig`, `QuestConfig`. No quest goals changed.
+- **Celestial:** `Mutations` puts it in the Ultra tier at 1 in 150,000, like Starfallen. The Heartstar Rod's own Celestial chance is 0.1% (was 2%).
+- **In the place, not in scripts:** `workspace.World.CoralReef`, 1,236 coral pieces.
+
 ## 2026-12-28, later: restaurant signs, one lock, clouds, thin borders
 Done live in Studio. The copies in `Files/Deep Dish scripts 2026-12-28/` are refreshed (69 scripts now) and match live Studio for everything below.
 

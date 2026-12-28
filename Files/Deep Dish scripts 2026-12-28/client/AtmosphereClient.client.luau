@@ -17,6 +17,7 @@ local SkyState = require(RS:WaitForChild("SkyState"))
 local Palette = require(RS:WaitForChild("SkyPalette"))
 local Cfg = require(RS:WaitForChild("UnderwaterConfig"))
 local Biomes = require(RS:WaitForChild("Biomes")) :: any
+local Waters = require(RS:WaitForChild("Waters")) :: any
 local DryZones = require(RS:WaitForChild("DryZones"))
 local IslandMoods = require(RS:WaitForChild("IslandMoods"))
 local Interiors = require(RS:WaitForChild("Interiors")) :: any
@@ -46,7 +47,7 @@ local BIOME_TINT_MAX = 0.6
 local biomeCol = Biomes.Info.UltraShallow.Fog :: Color3
 local function retint(fog: Color3, d: number, dt: number): Color3
 	local p = camera.CFrame.Position
-	local want = (Biomes.Info[Biomes.At(p.X, p.Z)] or Biomes.Info.UltraShallow).Fog :: Color3
+	local want = Waters.Fog(p.X, p.Z) :: Color3   -- a named water has its own hue
 	biomeCol = biomeCol:Lerp(want, math.clamp(dt * 0.35, 0, 1))
 	local bf, bb = math.max(fog.R, fog.G, fog.B), math.max(biomeCol.R, biomeCol.G, biomeCol.B, 1e-3)
 	return fog:Lerp(scaleColor(biomeCol, bf / bb), smooth(d / BIOME_TINT_DEPTH) * BIOME_TINT_MAX)

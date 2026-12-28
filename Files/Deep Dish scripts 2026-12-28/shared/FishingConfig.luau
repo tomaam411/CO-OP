@@ -341,8 +341,8 @@ M.Rods = {
 		Stats = { MaxDepth = 920, LineLength = 1080, LineStrength = 2.0, ReelSpeed = 15, Control = 0.65, Lure = 2.2, Luck = 3.6, Resilience = 1, MaxKg = 3000 },
 		Cast = CAST.Sunburst,
 		CanLand = GIANTS,
-		Passive = { Name = "Starlight", Desc = "Reel 15% faster. 2% Celestial chance, 4x other mutation odds and 2.5x Secret and Divine odds. Holds every giant.",
-			Special = 2.5, Mutation = 4, ReelBoost = 1.15, Signature = { Id = "Celestial", Chance = 0.02 } },
+		Passive = { Name = "Starlight", Desc = "Reel 15% faster. 0.1% Celestial chance, 4x other mutation odds and 2.5x Secret and Divine odds. Holds every giant.",
+			Special = 2.5, Mutation = 4, ReelBoost = 1.15, Signature = { Id = "Celestial", Chance = 0.001 } },
 		FX = { Level = 3, Color = rgb(255, 240, 200), Color2 = rgb(130, 236, 255) },
 		Colors = { Blank = rgb(20, 22, 44), Grip = rgb(52, 46, 104), Reel = rgb(238, 192, 84), Trim = rgb(255, 240, 200) } },
 
@@ -667,7 +667,7 @@ end
 -- SpawnEvery = s between arrivals, Rarity = extra multiplier per odds class (Rarity.Odds: Rare covers Rare + Epic,
 -- Legendary, Exotic covers Mythical + Unique) on top of the weather odds
 M.Biomes = {
-	UltraShallow = { Label = "Coastal Reef", MaxFish = 4, SpawnEvery = { 1.2, 2.5 } },
+	UltraShallow = { Label = "Lagoon", MaxFish = 4, SpawnEvery = { 1.2, 2.5 } },
 	Shallow = { Label = "Kelp Coast", MaxFish = 4, SpawnEvery = { 1.5, 3 } },
 	MidShallow = { Label = "Open Ocean", MaxFish = 3, SpawnEvery = { 2, 4 }, Rarity = { Rare = 1.3 } },
 	Deep = { Label = "Deep Ocean", MaxFish = 3, SpawnEvery = { 2.5, 5 }, Rarity = { Rare = 1.5, Legendary = 1.5 } },
