@@ -16,7 +16,7 @@ Shared space for information, references and anything else we both need. Everyth
 - GitHub rejects files over 100 MB.
 
 ## Set up sync with GitHub Desktop
-1. In GitHub Desktop choose File > Add local repository, pick this `CO-OP` folder, then click the "create a repository" link.
+1. `CO-OP` is already a repository. In GitHub Desktop choose File > Add local repository and pick this folder.
 2. Click Publish repository and keep **Keep this code private** ticked.
 3. On github.com open the repository, Settings > Collaborators, and invite your friend.
 4. Your friend clones it into their own vault as a folder named `CO-OP`.
