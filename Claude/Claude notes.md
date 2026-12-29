@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** start of the game (MainMenu, RestaurantTrip), rod menu, talks (DialoguePanel), Bestiary, weather and wind (WeatherConfig, WeatherSystem, BoatPhysics, BoatClient, BoatConfig, EconomyHUD).
 
 ## 2026-12-29: menu borders, places in the Bestiary
 **Changed:** `UITheme`, `FishBag`, `RestaurantRename`, `RodRack`, `FishLog`, `BoatMenu`, `DialoguePanel`. Menus have an oak border and are more see-through, and so do the replies in a talk. The Bestiary can list fish by place, and every fish says where it is found.
