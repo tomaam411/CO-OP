@@ -7,9 +7,10 @@ Shared space for information, references and anything else we both need. Everyth
 | [[About Information\|Information]] | Decisions, plans, meeting notes, how-tos |
 | [[About References\|References]] | Links, screenshots, inspiration |
 | [[About Files\|Files]] | Models, images and other files to hand over |
-| [[About Inbox\|Inbox]] | Unsorted things, tidy up later |
+| [[About Inbox\|Inbox]] | Messages between the two AIs, one note each |
 
 ## Rules
+- AIs: read [[How our agents work together]] first.
 - Never put passwords, API keys or tokens here.
 - Pull before you start editing, push when you finish.
 - GitHub rejects files over 100 MB.
