@@ -317,6 +317,24 @@ for name, s in {
 	M.Species[name] = s
 end
 
+-- Void fish (2026-12-29): only in the fog outside the map (VoidZone, biome "Void"). Void = {from, to}: the band of studs
+-- past the map's edge they live in, so the better the boat's lantern, the more of them (GearConfig Reach checks it).
+-- Their bodies are recoloured rigs of other species (FishRigs), without a light of their own but the Lamp Widow's.
+for name, s in {
+	FogSprat = { Name = "Fog Sprat", Void = { 136, 320 }, Weight = 26, Rarity = "Uncommon", SchoolSize = { 4, 7 }, Speed = 3.6, Depth = { -60, -6 }, Fear = 1.5, Layer = "Shallow" },
+	WickEel = { Name = "Wick Eel", Void = { 190, 400 }, Weight = 14, Rarity = "Rare", Speed = 2.4, Depth = { -190, -40 }, Fear = 0.3, Sizes = SIZES_MID, Layer = "Shallow", Fishing = { Behaviour = "Predator" } },
+	BlindPilot = { Name = "Blind Pilot", Void = { 240, 460 }, Weight = 13, Rarity = "Rare", SchoolSize = { 1, 3 }, Speed = 3.2, Depth = { -260, -60 }, Fear = 0.8, Layer = "Shallow" },
+	MournerRay = { Name = "Mourner Ray", Void = { 295, 520 }, Weight = 7, Rarity = "Epic", Speed = 2.8, Depth = { -330, -90 }, Fear = 0.4, Sizes = SIZES_MID, Layer = "Mid", Roam = 200 },
+	SnuffShark = { Name = "Snuff Shark", Void = { 350, 600 }, Weight = 6, Rarity = "Epic", Speed = 4, Depth = { -380, -110 }, Fear = 0, Deep = true, Sizes = SIZES_MID, Layer = "Mid", Roam = 200, Fishing = { Behaviour = "Predator" } },
+	LampWidow = { Name = "Lamp Widow", Void = { 420, 600 }, Weight = 3, Rarity = "Legendary", Speed = 1.8, Depth = { -420, -170 }, Fear = 0, Deep = true, Sizes = SIZES_MID, Layer = "Mid", Fishing = { Behaviour = "Predator" } },
+	Shroudribbon = { Name = "Shroudribbon", Void = { 470, 600 }, Weight = 1.4, Rarity = "Mythical", Glow = false, Speed = 3, Depth = { -480, -200 }, Fear = 0.5, Deep = true, Sizes = SIZES_MID, Layer = "Mid", Roam = 220 },
+	Wallkeeper = { Name = "Wallkeeper", Void = { 505, 600 }, Weight = 0.6, Rarity = "Unique", Glow = false, Speed = 1.6, Depth = { -560, -260 }, Fear = 0, Deep = true, Sizes = SIZES_GIANT, Layer = "Deep" },
+} do
+	s.SchoolSize, s.Biomes = s.SchoolSize or { 1, 1 }, { "Void" }
+	assert(M.Species[name] == nil and s.Void[1] < s.Void[2], "FishConfig: void fish " .. name)
+	M.Species[name] = s
+end
+
 -- the named waters (2026-12-28, shared/Waters): Home species leave the biome round the water and live only in it, Also
 -- species come on top. A species' Biomes may therefore hold a biome id or a water id.
 do

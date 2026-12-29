@@ -12,6 +12,7 @@
 --   XP       for finding it (EconomyConfig.Discoveries);  Fog = hue of the water
 -- FishConfig writes Home and Also into each species' Biomes, so the spawner, the rod and the Bestiary agree.
 local Biomes = require(script.Parent:WaitForChild("Biomes")) :: any
+local VoidZone = require(script.Parent:WaitForChild("VoidZone")) :: any
 local M = {}
 
 local rgb = Color3.fromRGB
@@ -55,6 +56,7 @@ for _, w in M.List do M.ById[w.Id] = w end
 
 function M.At(x: number, z: number, biome: string?): string?
 	local b = biome or Biomes.At(x, z)
+	if VoidZone.Region(x, z) then return nil end   -- an island's circle may reach over the map's edge
 	for _, w in M.List do
 		if w.Biome ~= b and not w.Island then continue end
 		if w.R then
@@ -68,6 +70,7 @@ end
 
 -- the water (its hue) or else the biome's own look, for the client's fog
 function M.Fog(x: number, z: number): Color3
+	if VoidZone.Region(x, z) then return VoidZone.Info.Fog end
 	local b = Biomes.At(x, z)
 	local w = M.At(x, z, b)
 	return (w and M.ById[w] or Biomes.Info[b] or Biomes.Info.UltraShallow).Fog

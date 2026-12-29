@@ -110,7 +110,7 @@ end
 -- the places in the list's order: every biome followed by the named waters inside it
 type Place = { Id: string, Label: string, Water: boolean? }
 local PLACES: { Place } = {}
-for _, id in { "UltraShallow", "Shallow", "MidShallow", "Deep", "MidDeep", "UltraDeep", "SuperUltraDeep", "Gloamfen" } do
+for _, id in { "UltraShallow", "Shallow", "MidShallow", "Deep", "MidDeep", "UltraDeep", "SuperUltraDeep", "Gloamfen", "Void" } do
 	table.insert(PLACES, { Id = id, Label = F.Biomes[id].Label })
 	for _, w in Waters.List do
 		if w.Biome == id then table.insert(PLACES, { Id = w.Id, Label = w.Label, Water = true }) end
@@ -295,7 +295,7 @@ local PICTURE_ORDER = { "All", "UltraShallow", "CoralReef", "Shallow", "KelpFore
 local ROW_H = 52
 local ROW_FONT = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
 local function pictureRow(list: ScrollingFrame, i: number, id: string, label: string, pick: () -> ()): ZoneTab
-	local n = (table.find(PICTURE_ORDER, id) or 1) - 1
+	local n = (table.find(PICTURE_ORDER, id == "Void" and "AbyssalPlain" or id) or 1) - 1   -- the void has no picture of its own yet: the darkest water's
 	local crop = math.min(PIC_H, PIC_W * ROW_H / LEFT_W)
 	local b = new("ImageButton", list, { Name = id, AutoButtonColor = false, BackgroundColor3 = C.well, Position = UDim2.fromOffset(2, 2 + (i - 1) * (ROW_H + 1)),
 		Size = UDim2.fromOffset(LEFT_W, ROW_H), Image = PICTURES, ScaleType = Enum.ScaleType.Crop,
@@ -322,7 +322,7 @@ local function pictureRow(list: ScrollingFrame, i: number, id: string, label: st
 	return { button = b, name = name, count = count, fill = fill, fog = fog }
 end
 for i, p in placeRows do
-	assert(table.find(PICTURE_ORDER, p.Id), "no picture for " .. p.Id)
+	assert(p.Id == "Void" or table.find(PICTURE_ORDER, p.Id), "no picture for " .. p.Id)
 	placeTabs[p.Id] = pictureRow(placeList, i, p.Id, p.Label, function()
 		filter.place = p.Id
 		refresh(true)

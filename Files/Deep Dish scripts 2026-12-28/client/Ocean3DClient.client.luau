@@ -19,6 +19,7 @@ local assets = RS:WaitForChild("OceanAssets")
 local Ocean = require(RS:WaitForChild("OceanCore"))
 local OceanMaps = require(RS:WaitForChild("OceanMaps"))
 local DryZones = require(RS:WaitForChild("DryZones"))
+local Disasters = require(RS:WaitForChild("Disasters"))
 local Palette = require(RS:WaitForChild("SkyPalette"))
 local SkyState = require(RS:WaitForChild("SkyState"))
 local Lighting = game:GetService("Lighting")
@@ -560,10 +561,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local swellNow = waves.swellScale or 0
 	local swellSum = waves.swellSum or 0
 	local HH = waves.H
-	-- hurikán počítat jen když je aktivní (vzdálený prstenec sahá až ke 960 studs, takže vždy)
-	local hurr = HH.active
-	local Hx, Hz, Hs, Hw, Hsw = HH.x, HH.z, HH.s, HH.wave, HH.swell
-	local Hr2 = hurr and 1.2 / (HH.r * HH.r) or 0
+	local hurr, lifts = HH.sea, HH.lift   -- an event at sea (Disasters): bigger waves / the surface itself lifted or sunk
+	local eventSea, eventHeight = Disasters.Sea, Disasters.Height
 	local MAX_SWELL = Ocean.MAX_SWELL
 	local scaleNow = waves.sum / Ocean.BASE_SUM
 	local QB, QS = Ocean.Q, Ocean.SWELL_Q
@@ -648,10 +647,9 @@ RunService.RenderStepped:Connect(function(dt)
 		local fb = taper / (1 + d2 / (FADE_DIST * FADE_DIST))   -- běžné vlny (slábnou do dálky)
 		local fs = swellNow                                      -- obří vlny (neslábnou ani na kraji, aby seděly lodím)
 		if hurr then
-			local hx, hz = wx - Hx, wz - Hz
-			local inf = Hs * math.exp(-(hx * hx + hz * hz) * Hr2)
-			fb *= 1 + inf * Hw
-			fs = math.min(swellNow + inf * Hsw, MAX_SWELL)
+			local mul, add, calm = eventSea(HH, wx, wz)
+			fb *= mul
+			fs = math.min(swellNow * calm + add, MAX_SWELL)
 		end
 		-- strmost nesmí přesáhnout ~0.9, jinak se vlna přehne sama přes sebe (tmavé záhyby)
 		local hb = math.min(1, 0.9 / (QB * scaleNow * fb + 1e-6))
@@ -677,7 +675,14 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 			end
 		end
-		local X, Y, Z = ox + sx, sy, oz + sz
+		local lift = 0
+		if lifts then
+			local gx, gz
+			lift, gx, gz = eventHeight(HH, wx, wz)
+			nx -= gx
+			nz -= gz
+		end
+		local X, Y, Z = ox + sx, sy + lift, oz + sz
 		if #masks > 0 and LV[n] == 1 then Y = applyMask(cx + X, Y, cz + Z) end
 		if LV[n] == 1 then   -- dry shafts (DryZones.Holes): the water sinks into the rock lining instead of crossing the shaft
 			for _, h in holesNear do
@@ -695,7 +700,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local nv = v3(nx, 1 + ny, nz).Unit
 		QX[n], QY[n], QZ[n] = nv.X, nv.Y, nv.Z
 		-- no waves here (calm sea far out): position and normal are exactly what was written last time at this snap
-		local flat = LV[n] ~= 1 and not (fb > 0.001 or fs > 0.001)
+		local flat = LV[n] ~= 1 and lift == 0 and not (fb > 0.001 or fs > 0.001)
 		if not (flat and FLAT[n] == snapId) then
 			em:SetPosition(V[n], v3(cx + X, Y, cz + Z))
 			em:SetNormal(NR[n], nv)
@@ -731,6 +736,13 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local wc = clamp((-ny - WHITECAP_START) / WHITECAP_RANGE, 0, 1) * WHITECAP_MIX * math.min(1, fb + fs)
 		if wc > 0.01 then r, g, b = r + (WC_R - r) * wc, g + (WC_G - g) * wc, b + (WC_B - b) * wc end
+		if lift > 5 then   -- the rogue wave breaks white along its crest
+			local k = math.min((lift - 5) / 9, 1) ^ 2 * 0.6
+			r, g, b = r + (WC_R - r) * k, g + (WC_G - g) * k, b + (WC_B - b) * k
+		elseif lift < 0 then   -- the maelstrom's throat is dark
+			local k = 1 + lift * 0.035
+			r, g, b = r * k, g * k, b * k
+		end
 		local sh = SHORE[n]
 		if sh > 0.01 then
 			local near = clamp((SHORE_NEAR[2] - dist) / (SHORE_NEAR[2] - SHORE_NEAR[1]), 0, 1)
@@ -776,7 +788,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local tanH = tanV * vp.X / math.max(vp.Y, 1)
 	local secH, secV = sqrt(1 + tanH * tanH), sqrt(1 + tanV * tanV)
 	local hasSwell = swellNow > 0.001 or hurr
-	local moveMax = waves.sum * (1 + (hurr and Hs * Hw or 0)) + WAVE_SIDE_BASE
+	local moveMax = waves.sum * (hurr and 2.4 or 1) + WAVE_SIDE_BASE + (lifts and Disasters.HEIGHT_MAX or 0)
 		+ (hasSwell and (swellSum * MAX_SWELL + WAVE_SIDE_SWELL) or 0)
 	local dyc = BASE_Y - cp.Y
 	local keep2 = CULL_KEEP * CULL_KEEP

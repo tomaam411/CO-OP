@@ -58,10 +58,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 	acc += dt
 	if acc < TICK then return end
 	acc = 0
-	if not STORMY[weather:GetAttribute("State") or ""] then return end
 	local cam = workspace.CurrentCamera
 	if not cam then return end
 	local cp = cam.CFrame.Position
+	if not STORMY[weather:GetAttribute("State") or ""] and Ocean.GetStorm(cp.X, cp.Z) < 0.3 then return end
 	if cp.Y < Ocean.SurfaceAt(cp) then return end
 	local wind = Ocean.GetWindAt(cp)
 	local w = Vector3.new(wind.X, 0, wind.Z)

@@ -29,7 +29,9 @@ M.TradeRange = 22             -- studs from a merchant's counter to sell or buy 
 -- coins for a Medium-sized fish of the tier (weight ratio 1, no mutation). Rescaled 2026-11-19 against bait prices:
 -- an average starter-rod catch (~14 coins) is worth about three Sand Shrimp bites (4 coins each).
 M.RarityBase = { Common = 12, Uncommon = 20, Rare = 40, Epic = 75, Legendary = 220, Mythical = 600, Unique = 1300, Secret = 3000, Divine = 8000 }   -- (2026-12-13 Fisch-scale F3: Legendary and up pay more)
-M.SpeciesBase = {} :: { [string]: number }   -- optional per-species override of the tier's base (none yet)
+-- optional per-species override of the tier's base: void fish pay about half as much again, for the way out there
+M.SpeciesBase = { FogSprat = 30, WickEel = 60, BlindPilot = 65, MournerRay = 115, SnuffShark = 125, LampWidow = 330,
+	Shroudribbon = 900, Wallkeeper = 2000 } :: { [string]: number }
 -- weight: kg over the species' reference weight (its drawn length at scale 1, F.Weight with roll 1), to this power
 M.WeightPow = 0.5
 M.WeightClamp = { 0.4, 3 }   -- (2026-12-10: was 0.5..3; the six size classes reach further, shared/FishSizes) (2026-12-14 value softening, Fisch ladder: was 0.4..4; 3 is the pre-12-10 top)
@@ -199,6 +201,7 @@ M.Places = {   -- discoverable regions (Biomes ids) in the order a player meets 
 	{ Id = "UltraShallow", Name = "the Lagoon" }, { Id = "Shallow", Name = "the Shallows" }, { Id = "MidShallow", Name = "the Mid Shallows" },
 	{ Id = "Deep", Name = "the Deep" }, { Id = "MidDeep", Name = "the Mid Deep" }, { Id = "UltraDeep", Name = "the Ultra Deep" },
 	{ Id = "SuperUltraDeep", Name = "the Trench" }, { Id = "Gloamfen", Name = "the Gloamfen Cave" },
+	{ Id = "Void", Name = "the Wall" },   -- the fog round the map (VoidZone), found by a lantern that carries you into it
 }
 -- The above-water islands (World.Islands.<Id>, vault "Islands & Merchants"): found by sailing within Radius of the
 -- centre. Small rewards: one-time faucets already outweigh the sinks.
@@ -415,6 +418,7 @@ for id, r in {
 	UltraShallow = { XP = 0 },   -- where everyone starts
 	Shallow = { XP = 150 }, MidShallow = { XP = 250 }, Deep = { XP = 600 },
 	MidDeep = { XP = 1200 }, UltraDeep = { XP = 2500 }, SuperUltraDeep = { XP = 5000 }, Gloamfen = { XP = 500 },
+	Void = { XP = 1500 },
 } do M.Discoveries[id] = r end   -- the islands' rewards are already in (M.Islands)
 -- Bestiary milestones: species logged (any zone), and every species of a depth zone logged (a whole Bestiary section)
 M.SpeciesMilestones = { { 5, 150, 200 }, { 10, 400, 500 }, { 20, 1500, 1500 }, { 30, 4000, 3500 }, { 40, 9000, 7000 },

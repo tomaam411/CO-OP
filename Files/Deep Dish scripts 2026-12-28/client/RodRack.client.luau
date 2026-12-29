@@ -503,7 +503,7 @@ for cat, slot in SLOT do
 		vp.CurrentCamera = vcam
 		-- perk / drawback (baits, lights) or glow / reach (lanterns)
 		UI.Label(face, item.Perk and string.format('<font color="#%s">%s</font>\n<font color="#%s">%s</font>', C.leaf:ToHex(), item.Perk,
-			(item.Free and C.mute or RED):ToHex(), item.Con) or string.format("Glow  %.2fx\nReach  %.2fx", item.Bright, item.Range), item.Perk and 15 or 16,
+			(item.Free and C.mute or RED):ToHex(), item.Con) or (item.Reach and string.format("Glow  %.2fx\nInto the fog  %d m", item.Bright, F.Metres(item.Reach)) or string.format("Glow  %.2fx\nReach  %.2fx", item.Bright, item.Range)), item.Perk and 15 or 16,
 			C.soft, UI.Font.Body, { Name = "Effects", RichText = true, Position = UDim2.fromOffset(INFO_X, GEAR_STRIP + 8),
 				Size = UDim2.new(1, -(INFO_X + 10), 0, GEAR_H - GEAR_STRIP - BTN_H - 22), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
 				TextTruncate = Enum.TextTruncate.AtEnd })

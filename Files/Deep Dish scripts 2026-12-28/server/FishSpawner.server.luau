@@ -14,7 +14,7 @@ local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
 local Biomes = require(RS:WaitForChild("Biomes")) :: any
 local Waters = require(RS:WaitForChild("Waters")) :: any
--- 2026-12-28: the void outside the map is a region of its own, "Void", once VoidZone.Open is true (nothing lives there yet)
+-- 2026-12-28: the void outside the map is a region of its own, "Void", once VoidZone.Open is true
 local VoidZone = require(RS:WaitForChild("VoidZone")) :: any
 local function regionAt(x: number, z: number): string return VoidZone.Region(x, z) or Biomes.At(x, z) end
 local function inSea(x: number, z: number): boolean return Biomes.InBounds(x, z) or VoidZone.Region(x, z) ~= nil end
@@ -239,7 +239,7 @@ end
 -- ===== počasí -> šance druhů (připraveno pro vzácné ryby) =====
 local weather = RS:WaitForChild("Weather")
 -- water: the named water (shared/Waters) at that spot, if any: its own fish join, its favourites weigh more
-local function weatherWeights(biome: string?, water: string?): any
+local function weatherWeights(biome: string?, water: string?, out: number?): any
 	local more = water and Waters.ById[water].More or {}
 	local state = weather:GetAttribute("State") or ""
 	local nextState = weather:GetAttribute("NextState") or ""
@@ -261,6 +261,7 @@ local function weatherWeights(biome: string?, water: string?): any
 			local set = biomesOf(spec)
 			if not (set[biome] or (water and set[water])) then w = 0 end
 		end
+		if spec.Void and not VoidZone.InBand(spec.Void, out) then w = 0 end   -- out = studs past the map's edge
 		w *= more[name] or 1
 		if spec.Weather then
 			local m = spec.Weather[state] or spec.Weather[nextState]
@@ -342,7 +343,7 @@ local function spawnSchool(forceName: string?, forcePos: Vector3?, forceVariant:
 		end
 		if x and z then
 			local biome = regionAt(x, z)
-			local list = weatherWeights(biome, Waters.At(x, z, biome))
+			local list = weatherWeights(biome, Waters.At(x, z, biome), VoidZone.Depth(x, z))
 			if biome == CFG.Starter.Biome then   -- the starter reef: hunters rare, calm reef fish common (wild schools only)
 				local adj = {}
 				for name, e in list do
@@ -442,9 +443,9 @@ debugSpawn.Parent = game:GetService("ServerStorage")
 -- same table the rod uses), for checking biome / weather / night gating in Studio tests
 local debugWeights = Instance.new("BindableFunction")
 debugWeights.Name = "FishDebugWeights"
-debugWeights.OnInvoke = function(biome: string, water: string?): { [string]: number }
+debugWeights.OnInvoke = function(biome: string, water: string?, depth: number?): { [string]: number }
 	local out = {}
-	for name, e in weatherWeights(biome, water) do out[name] = e.Weight end
+	for name, e in weatherWeights(biome, water, depth) do out[name] = e.Weight end
 	return out
 end
 debugWeights.Parent = game:GetService("ServerStorage")

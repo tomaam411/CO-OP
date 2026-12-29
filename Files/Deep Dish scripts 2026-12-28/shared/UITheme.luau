@@ -203,7 +203,7 @@ end
 -- The big menus (ScreenGui names in PlayerGui, each with a SetOpen BindableEvent): opening any of them closes the rest
 -- (the user: "click rods, then click boats: the rods should close"). Call UI.CloseOthers(myName) when a menu opens.
 M.Menus = { "Oddities", "RodRack", "BoatMenu", "TreasureMap", "FishLog", "AdminPanel", "Merchant", "SocialWheel", "SoundMenu", "QuestNotice", "Appraiser",
-	"Dialogue", "RestaurantRename" }   -- (2026-12-10: a talk ends when any menu opens, and closes them when it starts;
+	"Dialogue", "RestaurantRename", "BoatStorage" }   -- (2026-12-10: a talk ends when any menu opens, and closes them when it starts;
 	-- 2026-12-13: RestaurantRename, the restaurant's name window)
 function M.CloseOthers(mine: string)
 	local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")

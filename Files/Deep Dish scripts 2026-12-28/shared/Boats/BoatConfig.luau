@@ -7,6 +7,7 @@ C.StarterRowboat = {
 	DisplayName = "Rowboat",
 	Class = "Starter",
 	Description = "A small, tar-stained rowboat. Slow, but it gets you to the reef and back.",
+	Storage = 6,            -- fish its chest / freezer holds (the bag: FishingConfig.MaxBag, 40)
 	Order = 1,
 	-- 0..1 values shown in the Your Boats menu
 	-- Hull = display only until boats can take damage; Divers = seats (rower + passenger)
@@ -112,6 +113,7 @@ C.SailSkiff = {
 	DisplayName = "Sail Skiff",
 	Class = "Sail",
 	Description = "A long, light clinker skiff with a tanbark lugsail. Row it like any boat, and turn the sail with Q and E until the wind lifts it: abeam or behind, it pulls hard.",
+	Storage = 12,
 	Order = 15,   -- Order rises with price (the bell defaults to the highest owned): 4,000, Tier 1 after the rowboat
 	UiStats = {Speed = 0.45, Handling = 0.5, Stability = 0.65, Hull = 0.6, Divers = 3},   -- Speed ~ top / 50 (22 here)
 
@@ -218,6 +220,7 @@ C.GullRib = {
 	DisplayName = "Gull RIB",
 	Class = "Inflatable",
 	Description = "A rigid inflatable with fat green tubes and a tiller outboard. Light, quick and almost impossible to tip: the angler's runabout.",
+	Storage = 22,
 	Order = 50,
 	Drive = "Motor",
 	RigName = "Tiller outboard", RigSub = "Steer with the tiller",
@@ -237,8 +240,10 @@ C.GullRib = {
 	-- the tiller swings 0.3 rad away from the helm but only 0.1 toward it (str > 0 brings it across the driver's lap:
 	-- at 0.3 the rigid R6 arm only reached it leaning 45 degrees, at 0.15 still 33)
 	EngineYaw = 0.3, EngineYawPos = 0.1, PropSpin = 30,
-	-- ElevenLabs outboard loop (assets/audio/boat_v2/OutboardLoop.ogg, medium throttle): 0.75x idle .. 1.25x flat out
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 1.0, EngineVolume = 0.45,
+	-- engines (2026-12-29, BoatFeel): the loop plays 0.75x EnginePitch at idle .. 1.25x flat out; EngineStart = the Sfx role of
+	-- the start; Exhaust = where the smoke comes out (Root space). The small boats putt on an antique motor's sputtering idle.
+	EngineSound = "rbxassetid://9112919458", EnginePitch = 1.25, EngineVolume = 0.95, EngineStart = "EngineCord",
+	Exhaust = Vector3.new(0, 1.2, 8.4),
 
 	DragLin = 0.12, DragQuad = 0.017,
 	LatLin = 1.8, LatQuad = 0.75,   -- the tubes and the deep-V bottom grip: it carves, a little skid at full lock
@@ -318,6 +323,7 @@ C.TinDinghy = {
 	DisplayName = "Tin Dinghy",
 	Class = "Dinghy",
 	Description = "A small dented tinnie with a little tiller outboard. Light, nimble and a bit twitchy: the cheapest way to stop rowing.",
+	Storage = 8,
 	Order = 10,
 	Drive = "Motor",
 	RigName = "Tiller outboard", RigSub = "Steer with the tiller",
@@ -335,7 +341,8 @@ C.TinDinghy = {
 	TurnAccel = 3.0, TurnSpeed = 6, TurnLow = 0.55,   -- the tightest turn of the motor boats (~1 rad/s), even slow
 	PlaneSpeed = 12, PlaneTrim = 5, PlaneLift = 0.06, PlaneDrag = 0.2,
 	EngineYaw = 0.35, EngineYawPos = 0.1, PropSpin = 34,   -- the tiller only swings 0.1 rad toward the driver (R6 reach)
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 1.25, EngineVolume = 0.35,   -- a small motor: higher, thinner
+	EngineSound = "rbxassetid://9112919458", EnginePitch = 1.45, EngineVolume = 0.8, EngineStart = "EngineCord",   -- a small motor: higher, thinner
+	Exhaust = Vector3.new(0, 0.9, 7),
 
 	DragLin = 0.16, DragQuad = 0.03,
 	LatLin = 1.5, LatQuad = 0.6,
@@ -415,6 +422,7 @@ C.CrabSmack = {
 	DisplayName = "Crab Smack",
 	Class = "Workboat",
 	Description = "A stout little wooden crabber with a wheelhouse, a pot hauler and a chugging diesel. Slow to turn, but steady as a rock.",
+	Storage = 18,
 	Order = 20,
 	Drive = "Motor",
 	RigName = "Inboard diesel", RigSub = "Steer with the wheel",
@@ -432,7 +440,8 @@ C.CrabSmack = {
 	TurnAccel = 1.1, TurnSpeed = 10, TurnLow = 0.35,  -- the rudder sits in the prop wash: it turns a little even slow
 	EngineYaw = 0.5, EngineYawPos = 0.5, PropSpin = 18,   -- the rudder swings ~30 degrees; a big slow prop
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://9112750448", EnginePitch = 1.0, EngineVolume = 0.55,   -- diesel fishing boat loop
+	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.95, EngineVolume = 0.6, EngineStart = "EngineDiesel",   -- diesel fishing boat loop
+	Exhaust = Vector3.new(1.5, 7.8, 1),
 
 	DragLin = 0.12, DragQuad = 0.02,
 	LatLin = 2.2, LatQuad = 0.9,     -- a deep keel: it never slides
@@ -513,6 +522,7 @@ C.JonSkiff = {
 	DisplayName = "Jon Skiff",
 	Class = "Skiff",
 	Description = "A flat riveted jon boat with a square bow and a side console. Quick off the mark and quick to turn, though it slides through every corner.",
+	Storage = 20,
 	Order = 40,
 	Drive = "Motor",
 	RigName = "Side console", RigSub = "Steer with the wheel",
@@ -531,7 +541,8 @@ C.JonSkiff = {
 	PlaneSpeed = 13, PlaneTrim = 3, PlaneLift = 0.05, PlaneDrag = 0.3,   -- a flat hull planes flat
 	EngineYaw = 0.35, EngineYawPos = 0.35, PropSpin = 30,              -- remote steering: no tiller in the way
 	WheelTurn = 1.0,          -- rad of wheel at full lock: the hands ride the rim, so keep it small for the rigid R6 arms
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.92, EngineVolume = 0.45,
+	EngineSound = "rbxassetid://9112919555", EnginePitch = 1.15, EngineVolume = 0.9, EngineStart = "EngineCord",
+	Exhaust = Vector3.new(0, 1.1, 9.3),
 
 	DragLin = 0.13, DragQuad = 0.02,
 	LatLin = 1.1, LatQuad = 0.45,   -- no keel to speak of: it skids
@@ -611,6 +622,7 @@ C.DartRunabout = {
 	DisplayName = "Dart Runabout",
 	Class = "Runabout",
 	Description = "A low red runabout with a long white foredeck and a wraparound screen. It jumps out of the hole and flies, but the tail is light in the turns.",
+	Storage = 24,
 	Order = 60,
 	Drive = "Motor",
 	RigName = "Sterndrive", RigSub = "Steer with the wheel",
@@ -629,7 +641,8 @@ C.DartRunabout = {
 	PlaneSpeed = 16, PlaneTrim = 5, PlaneLift = 0.07, PlaneDrag = 0.4,
 	EngineYaw = 0.3, EngineYawPos = 0.3, PropSpin = 36,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.78, EngineVolume = 0.5,   -- a bigger engine: lower
+	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.72, EngineVolume = 0.5, EngineStart = "EngineCrank",   -- the fast boats keep the outboard loop, deep
+	Exhaust = Vector3.new(1.6, 0.5, 9.3),
 
 	DragLin = 0.12, DragQuad = 0.016,
 	LatLin = 1.0, LatQuad = 0.4,     -- the tail slides
@@ -709,6 +722,7 @@ C.LagoonBowrider = {
 	DisplayName = "Lagoon Bowrider",
 	Class = "Bowrider",
 	Description = "A roomy teal family boat with an open bow lounge, a walk-through windscreen and a swim platform. Steady, comfortable, and it holds its line.",
+	Storage = 28,
 	Order = 70,
 	Drive = "Motor",
 	RigName = "Sterndrive", RigSub = "Steer with the wheel",
@@ -727,7 +741,8 @@ C.LagoonBowrider = {
 	PlaneSpeed = 15, PlaneTrim = 3.5, PlaneLift = 0.05, PlaneDrag = 0.35,
 	EngineYaw = 0.3, EngineYawPos = 0.3, PropSpin = 32,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.85, EngineVolume = 0.5,
+	EngineSound = "rbxassetid://9112919271", EnginePitch = 1.2, EngineVolume = 1, EngineStart = "EngineCrank",   -- an old six, smooth with a rattle
+	Exhaust = Vector3.new(2, 0.6, 11.4),
 
 	DragLin = 0.12, DragQuad = 0.018,
 	LatLin = 1.6, LatQuad = 0.65,    -- holds its line
@@ -813,6 +828,7 @@ C.Tidewalker = {
 	DisplayName = "Tidewalker",
 	Class = "Walkaround",
 	Description = "A white walkaround fishing boat with a hardtop, a cuddy, side decks to the bow, rod racks, a livewell and twin outboards. Rock steady in rough water.",
+	Storage = 36,
 	Order = 80,
 	Drive = "Motor",
 	RigName = "Twin Outboards", RigSub = "Steer with the wheel",
@@ -831,7 +847,8 @@ C.Tidewalker = {
 	PlaneSpeed = 16, PlaneTrim = 3.0, PlaneLift = 0.05, PlaneDrag = 0.35,
 	EngineYaw = 0.3, EngineYawPos = 0.3, PropSpin = 32,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.8, EngineVolume = 0.55,
+	EngineSound = "rbxassetid://9112750448", EnginePitch = 1.05, EngineVolume = 0.6, EngineStart = "EngineDiesel",   -- a working boat: the diesel, a little quicker than the Smack's
+	Exhaust = Vector3.new(1.6, 1.6, 16.4),
 
 	DragLin = 0.12, DragQuad = 0.018,
 	LatLin = 1.8, LatQuad = 0.7,     -- deep V + long keel: tracks straight
@@ -918,6 +935,7 @@ C.Stormdart = {
 	DisplayName = "Stormdart",
 	Class = "Sport",
 	Description = "A long, low stepped-hull sport boat with twin outboards and racing bolsters. The fastest thing on the water below the yachts - give it room to turn.",
+	Storage = 40,
 	Order = 90,
 	Drive = "Motor",
 	RigName = "Twin Outboards", RigSub = "Steer with the wheel",
@@ -936,7 +954,8 @@ C.Stormdart = {
 	PlaneSpeed = 18, PlaneTrim = 5.5, PlaneLift = 0.08, PlaneDrag = 0.4,
 	EngineYaw = 0.28, EngineYawPos = 0.28, PropSpin = 40,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.72, EngineVolume = 0.6,
+	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.62, EngineVolume = 0.6, EngineStart = "EngineCrank",   -- the deepest of the fast ones
+	Exhaust = Vector3.new(0, 1.6, 16.8),
 
 	DragLin = 0.10, DragQuad = 0.0106,
 	LatLin = 0.9, LatQuad = 0.35,    -- the tail slides
@@ -1021,6 +1040,7 @@ C.HarbourCruiser = {
 	DisplayName = "Harbour Cruiser",
 	Class = "Cruiser",
 	Description = "A roomy express cruiser with a cabin, a radar arch, a lounge round a teak table, a wet bar and a swim platform. Twin inboard diesels: smooth and steady with six aboard.",
+	Storage = 48,
 	Order = 100,
 	Drive = "Motor",
 	RigName = "Twin Inboards", RigSub = "Steer with the wheel",
@@ -1039,7 +1059,8 @@ C.HarbourCruiser = {
 	PlaneSpeed = 17, PlaneTrim = 2.5, PlaneLift = 0.04, PlaneDrag = 0.3,
 	EngineYaw = 0.45, EngineYawPos = 0.45, PropSpin = 24,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.85, EngineVolume = 0.5,   -- the diesel loop, deeper than the Smack
+	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.85, EngineVolume = 0.6, EngineStart = "EngineDiesel",   -- the diesel loop, deeper than the Smack
+	Exhaust = Vector3.new(3, 1, 17.3),
 
 	DragLin = 0.12, DragQuad = 0.018,
 	LatLin = 2.0, LatQuad = 0.8,
@@ -1131,6 +1152,7 @@ C.GiltLaunch = {
 	DisplayName = "Gilt Launch",
 	Class = "Launch",
 	Description = "A varnished mahogany launch with gold trim, two leather cockpits, brass fittings and a single inboard. Quick off the mark, and it turns exactly where you point it.",
+	Storage = 52,
 	Order = 110,
 	Drive = "Motor",
 	RigName = "Inboard", RigSub = "Steer with the wheel",
@@ -1149,7 +1171,8 @@ C.GiltLaunch = {
 	PlaneSpeed = 17, PlaneTrim = 3.5, PlaneLift = 0.06, PlaneDrag = 0.35,
 	EngineYaw = 0.5, EngineYawPos = 0.5, PropSpin = 34,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.68, EngineVolume = 0.55,   -- a deep inboard burble
+	EngineSound = "rbxassetid://9112919271", EnginePitch = 1.05, EngineVolume = 1.05, EngineStart = "EngineCrank",   -- the old six again, lower
+	Exhaust = Vector3.new(2, 0.7, 15.3),
 
 	DragLin = 0.10, DragQuad = 0.010,     -- 0.012 topped out ~41 (air drag, Windage·v², is not in the formula)
 	LatLin = 2.2, LatQuad = 0.9,     -- long straight keel: it grips, never slides
@@ -1238,6 +1261,7 @@ C.MoonriseFly = {
 	DisplayName = "Moonrise Flybridge",
 	Class = "Yacht",
 	Description = "A midnight-blue flybridge yacht: a cockpit lounge and swim platform, stairs up to a flybridge helm and lounge under a hardtop, and twin inboards. Steady in a swell, quick for its size, room for eight.",
+	Storage = 80,
 	Order = 130,
 	Drive = "Motor",
 	RigName = "Twin Inboards", RigSub = "Steer from the flybridge",
@@ -1256,7 +1280,8 @@ C.MoonriseFly = {
 	PlaneSpeed = 18, PlaneTrim = 2.0, PlaneLift = 0.03, PlaneDrag = 0.3,
 	EngineYaw = 0.45, EngineYawPos = 0.45, PropSpin = 24,
 	WheelTurn = 1.0,
-	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.8, EngineVolume = 0.55,   -- the diesel loop, a touch deeper
+	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.78, EngineVolume = 0.65, EngineStart = "EngineDiesel",   -- the diesel loop, a touch deeper
+	Exhaust = Vector3.new(4.5, 0.9, 23.3),
 
 	DragLin = 0.12, DragQuad = 0.011,     -- 0.013 measured 39.2 into a 13-stud wind, no faster than the Cruiser
 	LatLin = 2.0, LatQuad = 0.8,
@@ -1356,6 +1381,7 @@ C.SaltwindSloop = {
 	DisplayName = "Saltwind Sloop",
 	Class = "Yacht",
 	Description = "A cruising sloop with a teak cockpit, a pedestal wheel and a teal sprayhood. The saildrive pushes her steadily; turn the mainsail with Q and E until the wind lifts it, and she passes boats twice her size.",
+	Storage = 60,
 	Order = 120,
 	Drive = "Motor",
 	RigName = "Sloop + Auxiliary", RigSub = "+190% pull in fair wind",
@@ -1375,7 +1401,8 @@ C.SaltwindSloop = {
 	TurnAccel = 1.6, TurnSpeed = 9, TurnLow = 0.4,   -- a deep spade rudder: it bites early
 	EngineYaw = 0.5, EngineYawPos = 0.5, PropSpin = 20,
 	WheelTurn = 1.1,
-	EngineSound = "rbxassetid://9112750448", EnginePitch = 1.05, EngineVolume = 0.35,   -- the diesel loop, small and quiet
+	EngineSound = "rbxassetid://9112919458", EnginePitch = 1.05, EngineVolume = 0.55, EngineStart = "EngineCrank",   -- a small quiet auxiliary
+	Exhaust = Vector3.new(1.4, 0.9, 19.2),
 
 	DragLin = 0.12, DragQuad = 0.011,     -- displacement hull: no planing
 	LatLin = 2.4, LatQuad = 0.9,          -- the fin keel holds her against leeway
@@ -1473,6 +1500,7 @@ C.StormwallExplorer = {
 	DisplayName = "Stormwall Explorer",
 	Class = "Yacht",
 	Description = "A steel expedition yacht built for the storm wall: an open working deck, a tender and crane on the boat deck, and a pilothouse with a ship's wheel. Heavy, slow to turn, steady in any sea. Room for ten.",
+	Storage = 100,
 	Order = 140,
 	Drive = "Motor",
 	RigName = "Twin Inboards", RigSub = "Steer from the pilothouse",
@@ -1492,7 +1520,8 @@ C.StormwallExplorer = {
 	PlaneSpeed = 20, PlaneTrim = 1.0, PlaneLift = 0.015, PlaneDrag = 0.3,   -- a displacement hull: the bow barely lifts
 	EngineYaw = 0.45, EngineYawPos = 0.45, PropSpin = 20,
 	WheelTurn = 0.9,
-	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.7, EngineVolume = 0.6,   -- the diesel loop, deeper still
+	EngineSound = "rbxassetid://9112889042", EnginePitch = 0.62, EngineVolume = 0.6, EngineStart = "EngineSteam",   -- a steam engine's chuff, slowed to a thump
+	Exhaust = Vector3.new(0, 21, -5),
 
 	DragLin = 0.12, DragQuad = 0.011,
 	LatLin = 2.2, LatQuad = 0.9,

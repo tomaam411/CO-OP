@@ -12,21 +12,21 @@
 --   Ocean.GetNormal(x, z [, t])
 --   Ocean.GetSlope(x, z)              -- sklon hladiny (Vector2)
 --   Ocean.IsUnderwater(pos)
---   Ocean.GetWind() / GetWindAt(pos)  -- globální vítr (+ krouživý vítr hurikánu)
---   Ocean.GetStorm(x, z)              -- 0..1 jak silně tu působí hurikán
---   Ocean.GetHurricane()              -- nil nebo {Pos, Radius, Strength, Wind}
+--   Ocean.GetWind() / GetWindAt(pos)  -- the weather's wind (+ the wind of a tornado or hurricane, see Disasters)
+--   Ocean.GetStorm(x, z)              -- 0..1 how hard an event storms here;  Ocean.GetRain(x, z) 0..1.3 its rain
+--   Ocean.GetEvent()                  -- the event at sea now (Disasters.State; .active = false when there is none)
 --   Ocean.GetWeather()                -- tabulka se stavem počasí
 --   Ocean.Now()                       -- synchronizovaný čas
 --   Ocean.GetWaves([t])               -- aktivní vlny (pro vlastní výpočty, viz Ocean3DClient)
 --   Ocean.LocalFactors(x, z)          -- násobek běžných vln, síla swellu v místě
 --   Ocean.Ramp(name, t, default)      -- hodnota klíčového snímku v čase t;  Ocean.StartRamp(...) jen server
---   Ocean.HurricaneStrength(age, dur) -- průběh síly hurikánu (server i klient)
+
 local RS = game:GetService("ReplicatedStorage")
 local DryZones = require(script.Parent:WaitForChild("DryZones"))
+local Disasters = require(script.Parent:WaitForChild("Disasters"))
 
 export type Wave = {k: number, w: number, q: number, dx: number, dz: number, ph: number, A: number, swell: boolean}
-export type Hurricane = {active: boolean, x: number, z: number, r: number, s: number, wind: number, wave: number, swell: number}
-export type WaveList = {[number]: Wave, sum: number, swellScale: number, swellSum: number, hurricane: boolean, H: Hurricane}
+export type WaveList = {[number]: Wave, sum: number, swellScale: number, swellSum: number, H: Disasters.State}
 
 local Ocean = {}
 Ocean.WATER_LEVEL = 0
@@ -35,9 +35,6 @@ Ocean.SWELL_Q = 0.5       -- ostrost hřebenů obřích vln
 Ocean.MAX_SCALE = 2.0     -- největší zesílení běžných vln
 Ocean.MAX_SWELL = 2.6     -- největší síla swellu (ultra bouřka + hurikán)
 local INVERT_ITERATIONS = 2          -- kolikrát se zpětně hledá bod mřížky, který se posunul na (x, z)
-local HURRICANE_FADE_IN = 30         -- s, náběh síly hurikánu
-local HURRICANE_FADE_OUT = 40        -- s, doznívání na konci
-local HURRICANE_KEY_BACK, HURRICANE_KEY_AHEAD = -1, 3   -- s, jak daleko od klíčového snímku se poloha extrapoluje
 
 -- běžné vlny; úhel relativní ke směru vln z počasí
 local BASE_WAVES = {
@@ -107,30 +104,9 @@ function Ocean.StartRamp(name: string, from: number, to: number, len: number)
 	weather:SetAttribute(name .. "Len", len)
 end
 
-function Ocean.HurricaneStrength(age: number, dur: number): number
-	return smooth(age / HURRICANE_FADE_IN) * (1 - smooth((age - (dur - HURRICANE_FADE_OUT)) / HURRICANE_FADE_OUT))
-end
-
--- hurikán v čase t: síla z věku, poloha extrapolací klíčového snímku (poloha + rychlost + čas snímku)
-local NO_HURRICANE: Hurricane = {active = false, x = 0, z = 0, r = 1, s = 0, wind = 0, wave = 0, swell = 0}
-local function hurricaneAt(t: number): Hurricane
-	if not attr("HurricaneActive", false) then return NO_HURRICANE end
-	local s = Ocean.HurricaneStrength(t - attr("HurricaneStartT", t), attr("HurricaneDur", 0))
-	if s <= 0.001 then return NO_HURRICANE end
-	local p: Vector3 = attr("HurricaneKP", Vector3.zero)
-	local v: Vector3 = attr("HurricaneKV", Vector3.zero)
-	local dt = math.clamp(t - attr("HurricaneKT", t), HURRICANE_KEY_BACK, HURRICANE_KEY_AHEAD)
-	return {
-		active = true, x = p.X + v.X * dt, z = p.Z + v.Z * dt,
-		r = math.max(attr("HurricaneRadius", 250), 1), s = s,
-		wind = attr("HurricaneWind", 0), wave = attr("HurricaneWaveMult", 0), swell = attr("HurricaneSwell", 0),
-	}
-end
-
-local function buildWaves(t: number): WaveList
-	local H = hurricaneAt(t)
+local function buildWaves(t: number, event: Disasters.State?): WaveList
 	local still = (workspace:GetAttribute("StillWaterEnds") or 0) > t
-	if still then H.active = false end
+	local H = still and Disasters.NONE or event or Disasters.Get(t)
 	local scale = math.clamp(Ocean.Ramp("WaveScale", t, 1), 0, Ocean.MAX_SCALE)
 	if still then scale = 0 end
 	local mix = math.clamp(Ocean.Ramp("WaveMix", t, 0), 0, 1)
@@ -154,7 +130,7 @@ local function buildWaves(t: number): WaveList
 	-- obří vlny: A je pro sílu 1, skutečná síla = swellScale (+ hurikán v místě) -> LocalFactors
 	local swellScale = math.clamp(Ocean.Ramp("SwellScale", t, 0), 0, Ocean.MAX_SWELL)
 	if still then swellScale = 0 end
-	if swellScale > 0.001 or H.active then
+	if swellScale > 0.001 or H.kind == "Hurricane" then
 		local sAng = attr("SwellAngle", 0)
 		for _, b in ipairs(SWELL_WAVES :: {any}) do
 			local a = math.rad(sAng + b.ang)
@@ -167,7 +143,6 @@ local function buildWaves(t: number): WaveList
 	list.sum = sum
 	list.swellScale = swellScale
 	list.swellSum = Ocean.SWELL_SUM
-	list.hurricane = H.active
 	list.H = H
 	return list :: WaveList
 end
@@ -179,28 +154,26 @@ function Ocean.GetWaves(t: number?): WaveList
 	if t then return buildWaves(t) end
 	local now = os.clock()
 	if cache and now - cacheT < 0.02 then return cache end
-	local list = buildWaves(Ocean.Now())
+	local list = buildWaves(Ocean.Now(), Disasters.Get())
 	cache, cacheT = list, now
 	return list
 end
 
-local function stormAt(list: WaveList, x: number, z: number): number
-	local H = list.H
-	if not H.active then return 0 end
-	local dx, dz = x - H.x, z - H.z
-	return H.s * math.exp(-(dx * dx + dz * dz) / (H.r * H.r) * 1.2)
+function Ocean.GetEvent(): Disasters.State
+	return Ocean.GetWaves().H
 end
-
--- 0..1 jak silně tu působí hurikán
 function Ocean.GetStorm(x: number, z: number): number
-	return stormAt(Ocean.GetWaves(), x, z)
+	return Disasters.Storm(Ocean.GetWaves().H, x, z)
+end
+function Ocean.GetRain(x: number, z: number): number
+	return Disasters.Rain(Ocean.GetWaves().H, x, z)
 end
 
 local function factors(list: WaveList, x: number, z: number): (number, number)
 	local H = list.H
-	if not H.active then return 1, list.swellScale end
-	local inf = stormAt(list, x, z)
-	return 1 + inf * H.wave, math.min(list.swellScale + inf * H.swell, Ocean.MAX_SWELL)
+	if not H.sea then return 1, list.swellScale end
+	local mul, add, calm = Disasters.Sea(H, x, z)
+	return mul, math.min(list.swellScale * calm + add, Ocean.MAX_SWELL)
 end
 
 -- násobek běžných vln a síla swellu v místě
@@ -230,6 +203,12 @@ local function sampleList(list: WaveList, tt: number, x: number, z: number): (nu
 			nz -= w.dz * wa * c
 			ny -= w.q * wa * s * hq
 		end
+	end
+	if list.H.lift then   -- a maelstrom's dip or a rogue wave, straight up and down on the same grid point as the mesh
+		local h, gx, gz = Disasters.Height(list.H, x, z)
+		sy += h
+		nx -= gx
+		nz -= gz
 	end
 	return Ocean.WATER_LEVEL + sy, Vector3.new(nx, 1 + ny, nz).Unit, sx, sz
 end
@@ -300,25 +279,13 @@ function Ocean.GetWind(): Vector3
 	return windAt(0, 0)
 end
 
--- vítr v místě: globální + krouživý vítr hurikánu (max. na okraji oka, v oku klid)
+-- the wind at a place: the weather's, and a tornado's or hurricane's own (none in the eye)
 function Ocean.GetWindAt(pos: Vector3): Vector3
 	local w = windAt(pos.X, pos.Z)
 	local H = Ocean.GetWaves().H
 	if not H.active then return w end
-	local dx, dz = pos.X - H.x, pos.Z - H.z
-	local d = math.sqrt(dx * dx + dz * dz)
-	if d < 0.1 then return w end
-	local rm = H.r * 0.35
-	local v = H.wind * H.s * (d / rm) * math.exp(1 - d / rm)
-	local tx, tz = -dz / d, dx / d          -- proti směru hodinových ručiček
-	local ix, iz = -dx / d * 0.25, -dz / d * 0.25   -- trochu dovnitř
-	return w + Vector3.new((tx + ix) * v, 0, (tz + iz) * v)
-end
-
-function Ocean.GetHurricane(): {Pos: Vector3, Radius: number, Strength: number, Wind: number}?
-	local H = Ocean.GetWaves().H
-	if not H.active then return nil end
-	return {Pos = Vector3.new(H.x, Ocean.WATER_LEVEL, H.z), Radius = H.r, Strength = H.s, Wind = H.wind}
+	local vx, vz, keep = Disasters.Wind(H, pos.X, pos.Z)
+	return w * keep + Vector3.new(vx, 0, vz)
 end
 
 function Ocean.GetWeather(): {[string]: any}
@@ -331,7 +298,7 @@ function Ocean.GetWeather(): {[string]: any}
 		Rain = attr("Rain", 0), Thunder = attr("Thunder", 0), Swell = Ocean.Ramp("SwellScale", t, 0),
 		FishSpawnMult = attr("FishSpawnMult", 1), FishRareMult = attr("FishRareMult", 1),
 		FishLegendaryMult = attr("FishLegendaryMult", 1), StateEndsIn = attr("StateEndsIn", 0),
-		Hurricane = attr("HurricaneActive", false),
+		Event = Ocean.GetWaves().H.kind,
 	}
 end
 

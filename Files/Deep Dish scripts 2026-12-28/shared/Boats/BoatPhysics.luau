@@ -10,10 +10,18 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Ocean = require(RS:WaitForChild("OceanCore"))
 local Configs = require(script.Parent:WaitForChild("BoatConfig"))
+local Disasters = require(RS:WaitForChild("Disasters"))
 
 local P = {}
 P.G_EFF = 60            -- "real" gravity for the boat (Roblox uses 196; the boat would bounce like a ball)
 P.SURFACE_OFFSET = 0.1  -- Ocean3DClient draws the surface 0.1 above OceanCore
+
+-- One force per frame, held through all its physics substeps: a damping rate near 2/dt overshoots and shakes the hull apart
+-- (big hulls did at 15 fps, small ones capsized at 10). These cap rate * dt and stiffness * dt^2; at 60 fps nothing is capped.
+local MAX_DAMP, MAX_RIGHT_DAMP, MAX_STIFF = 1.2, 0.4, 0.8
+assert(MAX_DAMP + MAX_RIGHT_DAMP < 1.8 and MAX_STIFF / 2 < MAX_DAMP, "BoatPhysics: one step must not overshoot")
+local RISE_RATE = 12           -- 1/s, smoothing of how fast the sea lifts under each float
+local ROUGH_FROM, ROUGH_DRAG = 1.5, 0.025   -- a hull slamming through waves loses way: extra drag (1/s) per stud/s of rise above ROUGH_FROM
 
 local clamp, abs, exp, sqrt = math.clamp, math.abs, math.exp, math.sqrt
 local v3 = Vector3.new
@@ -73,8 +81,12 @@ Sim.__index = Sim
 function P.new(boat)
 	local root = boat.PrimaryPart
 	local cfg = Configs[boat:GetAttribute("BoatType") or "StarterRowboat"] or Configs.StarterRowboat
+	local fx2, fz2 = 0, 0
+	for _, f in cfg.Floats do fx2 += f.X * f.X; fz2 += f.Z * f.Z end
 	return setmetatable({
 		boat = boat, root = root, cfg = cfg,
+		fx2 = fx2 / #cfg.Floats, fz2 = fz2 / #cfg.Floats,   -- mean squared float arms: heave damping counts this much more in roll / pitch
+		seaY = {}, rise = {},   -- per float: water height last step, smoothed speed of the water surface under it
 		vf = root:WaitForChild("BoatForce"), tq = root:WaitForChild("BoatTorque"),
 		thr = 0, str = 0, ph = 0, eP = 0, eS = 0, sail = 0, catch = 0,
 		wet = 0, speed = 0,
@@ -102,6 +114,7 @@ function Sim:Step(dt, throttleIn, steerIn)
 	local Iyaw = mass * (L * L + B * B) / 12
 	local Iroll = mass * (B * B + 2.5) / 12
 	local Ipitch = mass * (L * L + 2.5) / 12
+	local lw = cf:VectorToObjectSpace(w)
 
 	local F = Vector3.zero
 	local T = Vector3.zero
@@ -110,17 +123,25 @@ function Sim:Step(dt, throttleIn, steerIn)
 	local floats = cfg.Floats
 	local n = #floats
 	local kPer = mass * G / (n * cfg.Draft)
-	local cPer = 2 * cfg.HeaveDamping * mass * sqrt(G / cfg.Draft) / n
+	local spread = math.max(1, self.fx2 * mass / Iroll, self.fz2 * mass / Ipitch)
+	local cPer = math.min(2 * cfg.HeaveDamping * sqrt(G / cfg.Draft), MAX_DAMP / (dt * spread)) * mass / n
+	local seaY, rise, aRise, rough = self.seaY, self.rise, 1 - exp(-dt * RISE_RATE), 0
 	local wet = 0
 	local maxDepth = -math.huge
 	for i = 1, n do
 		local p = cf:PointToWorldSpace(floats[i])
-		local depth = P.WaterHeight(p.X, p.Z) - p.Y
+		local sea = P.WaterHeight(p.X, p.Z)
+		local depth = sea - p.Y
+		-- damped against the moving water, not the still world: the hull rides the swell instead of lagging under it
+		local ri = rise[i] or 0
+		ri += (clamp((sea - (seaY[i] or sea)) / dt, -15, 15) - ri) * aRise
+		seaY[i], rise[i] = sea, ri
+		rough += abs(ri)
 		if depth > maxDepth then maxDepth = depth end
 		if depth > 0 then
 			local r = p - com
 			local pv = v + w:Cross(r)
-			local f = kPer * math.min(depth, cfg.MaxSubmerge) - cPer * pv.Y
+			local f = kPer * math.min(depth, cfg.MaxSubmerge) - cPer * (pv.Y - ri)
 			if f > 0 then
 				local fv = v3(0, f, 0)
 				F += fv
@@ -143,7 +164,8 @@ function Sim:Step(dt, throttleIn, steerIn)
 	local align, wstr = P.WindAlign(cf, com, cfg)
 	self.windAlign, self.windStrength = align, wstr
 	local look, up = cf.LookVector, cf.UpVector
-	local lv = cf:VectorToObjectSpace(v)
+	local lv = cf:VectorToObjectSpace(v - Disasters.Current(com))   -- speed through the water
+	local yawA, rollA, slack = Disasters.Twist(cf, com, L)
 	local fwd, lat = -lv.Z, lv.X
 	self.speed = fwd
 	-- sail (cfg.SailBonus): the driver turns it (Q / E, self.sail); the fuller it is, the more it pulls. It pulls while the driver holds the throttle forward, with the wind abeam or behind; nothing within
@@ -185,9 +207,7 @@ function Sim:Step(dt, throttleIn, steerIn)
 		local ps = cfg.PlaneSpeed
 		plane = clamp((fwd - ps * 0.5) / (ps * 0.5), 0, 1)
 		local hump = plane * (1 - 0.45 * clamp((fwd - ps) / ps, 0, 1))
-		local kPitch = 0
-		for i = 1, n do kPitch += floats[i].Z * floats[i].Z end
-		kPitch *= kPer
+		local kPitch = self.fz2 * n * kPer
 		-- about the LEVEL right axis: about the heeled one part of the torque points up and spins a leaning boat further
 		-- into its turn (light planing boats went round in circles with the wheel centred)
 		local rh = v3(cf.RightVector.X, 0, cf.RightVector.Z)
@@ -199,15 +219,15 @@ function Sim:Step(dt, throttleIn, steerIn)
 	-- --- water drag ---
 	if wet > 0 then
 		local quad = cfg.DragQuad * (1 - (cfg.PlaneDrag or 0) * plane)
-		local aF = -(cfg.DragLin * fwd + quad * fwd * abs(fwd))
+		local aF = -((cfg.DragLin + ROUGH_DRAG * math.max(rough / n - ROUGH_FROM, 0)) * fwd + quad * fwd * abs(fwd))
 		local aL = -(cfg.LatLin * lat + cfg.LatQuad * lat * abs(lat))
 		F += cf:VectorToWorldSpace(v3(aL, 0, -aF)) * mass * wet
-		local lw = cf:VectorToObjectSpace(w)
 		local yaw = lw.Y
 		local tyaw = -(cfg.YawLin * yaw + cfg.YawQuad * yaw * abs(yaw)) * Iyaw
 		local troll = -lw.Z * cfg.RollPitchDamp * Iroll
 		local tpitch = -lw.X * cfg.RollPitchDamp * Ipitch
 		T += cf:VectorToWorldSpace(v3(tpitch, tyaw, troll)) * wet
+		T += (up * (yawA * Iyaw) + look * (rollA * Iroll)) * wet   -- a storm turning or tipping the hull
 		-- lean into the turn
 		T += cf.ZVector * (cfg.Lean * mass * clamp(yaw * fwd, -12, 12)) * wet
 	end
@@ -243,7 +263,7 @@ function Sim:Step(dt, throttleIn, steerIn)
 	end
 	-- airborne: no tumbling, so the boat lands on its keel
 	if wet < 0.15 then
-		T += -w * Iroll * (cfg.AirSpinDamp or 1.8) * (1 - wet / 0.15)
+		T -= cf:VectorToWorldSpace(v3(lw.X * Ipitch, lw.Y * Iyaw, lw.Z * Iroll)) * (cfg.AirSpinDamp or 1.8) * (1 - wet / 0.15)
 	end
 
 	-- --- anchor: rope from the bow to the anchor, the boat can swing around it but not row away ---
@@ -293,8 +313,12 @@ function Sim:Step(dt, throttleIn, steerIn)
 	-- --- anti-capsize: the boat leans (crew weight, waves, pushing) but the righting torque grows steeply past MaxLean ---
 	local tilt = up:Cross(Vector3.yAxis)
 	local over = math.max(math.acos(clamp(up.Y, -1, 1)) - (cfg.MaxLean or 0.5), 0)
-	local k = cfg.Righting * (up.Y < 0.3 and 12 or 1) * (1 + 400 * over * over)
-	T += tilt * k * mass * 10
+	local base = cfg.Righting * mass * 10 / Iroll
+	local k = math.min(base * (up.Y < 0.3 and 12 or 1) * (1 + 400 * over * over), math.max(base, MAX_STIFF / (dt * dt)))
+	k *= 1 - slack   -- the event holds the righting help off
+	T += tilt * k * Iroll
+	-- the steep part brings its own damping, or it throws the hull back over to the other side
+	if k > base then T -= v3(w.X, 0, w.Z) * Iroll * math.min(sqrt(k - base), MAX_RIGHT_DAMP / dt) end
 
 	self.vf.Force = F
 	self.tq.Torque = T

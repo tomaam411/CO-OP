@@ -677,6 +677,8 @@ M.Biomes = {
 	SuperUltraDeep = { Label = "Hadal Trench", MaxFish = 2, SpawnEvery = { 4, 7 }, Rarity = { Rare = 2, Legendary = 3 } },
 	-- (2026-12-14) the swamp in the cavern under Frostholm: never from Biomes.At, FishingServer sets it for a hook in CaveWater
 	Gloamfen = { Label = "Gloamfen Cave", MaxFish = 3, SpawnEvery = { 2, 4.5 }, Rarity = { Rare = 1.2 } },
+	-- (2026-12-29) the fog round the map (VoidZone.Region): which fish come depends on how far out the hook is (spec.Void)
+	Void = { Label = "The Wall", MaxFish = 2, SpawnEvery = { 3, 6 } },
 }
 
 -- Special zones: only for occasions (rare encounters, legendary fish, events, secrets). Normal fishing ignores them.

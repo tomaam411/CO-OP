@@ -12,32 +12,39 @@ return {
 	Start = "Cloudy",
 	TransitionSeconds = {30, 90},     -- jak dlouho trvá přechod (náhodně)
 	WindTurnMax = 70,                 -- o kolik stupňů se může stočit vítr při změně
-	-- vzácné události (server: StormEvents)
+	-- rare events at sea, one at a time (server: StormEvents; what they do: Disasters). Every RollEvery s with nothing going
+	-- on the dice fall: Chance by the weather, then a kind by its Weight in that weather (Any = the rest). Gap = quiet
+	-- seconds after an event. About one or two an hour.
 	Events = {
-		Hurricane = {
-			RollEvery = 300,            -- každých X sekund se hodí kostkou
-			Chance = 0.02,              -- šance při hodu (2 %)
-			StormMult = 4,              -- při Rain/Thunder/UltraStorm je šance x4
-			Duration = {240, 480},      -- jak dlouho trvá (s)
-			Radius = {220, 320},        -- poloměr bouře (studs)
-			SpawnRing = {520, 900},     -- jak daleko od středu mapy vzniká (hluboké moře)
-			MinIslandDist = 380,        -- nikdy blíž k ostrovům (studs)
-			MinDepth = 50,              -- jen nad hlubokou vodou
-			MoveSpeed = {3, 6},         -- jak rychle se posouvá (studs/s)
-			Wind = 70,                  -- vítr v oku bouře (studs/s, krouží)
-			WaveMult = 1.5,             -- o kolik zesílí běžné vlny (+150 % uprostřed)
-			Swell = 1.4,                -- obří vlny uprostřed bouře
-			LightningEvery = {4, 10},   -- blesky kolem bouře (s)
-			Waterspout = true,          -- tornádo (vodní smršť) uprostřed
-		},
-		-- tornado: admin-spawned only (StormEvents ForceTornado). A lone waterspout: the hurricane with these overrides.
-		Tornado = {
-			Duration = {150, 240},
-			Radius = {70, 100},
-			MoveSpeed = {5, 9},
-			Wind = 55,
-			WaveMult = 0.6,
-			Swell = 0.2,
+		RollEvery = 240,
+		Gap = 900,
+		Chance = {Any = 0.08, Windy = 0.12, Rain = 0.16, Gale = 0.2, Thunder = 0.25, UltraStorm = 0.3},
+		-- Radius, Speed in studs(/s), Duration in s. Ring = how far from a player it begins, Clear = studs its middle keeps
+		-- from an island's safe circle (Disasters.SAFE), Depth = least water under it
+		Kinds = {
+			Tornado = {
+				Weight = {Any = 2, Sunny = 1, Rain = 4, Thunder = 5, UltraStorm = 4},
+				Duration = {150, 230}, Radius = {85, 105}, Speed = {6, 10}, Ring = {420, 750}, Clear = 130, Depth = 40,
+			},
+			Hurricane = {
+				Weight = {Any = 0, Overcast = 1, Rain = 2, Thunder = 3, Gale = 3, UltraStorm = 5},
+				Duration = {420, 600}, Radius = {380, 460}, Speed = {3, 5}, Ring = {750, 1200}, Clear = 200, Depth = 50,
+				BoltEvery = {4, 10},      -- lightning in the wall (only to be seen)
+			},
+			Maelstrom = {
+				Weight = {Any = 3, Calm = 5, Mist = 4, UltraStorm = 1},
+				Duration = {150, 240}, Radius = {115, 145}, Speed = {0, 0}, Ring = {400, 750}, Clear = 170, Depth = 110,
+			},
+			RogueWave = {   -- Radius = half its length; it comes straight at the player it was rolled on
+				Weight = {Any = 2, Windy = 4, Gale = 5, UltraStorm = 4},
+				Duration = {60, 72}, Radius = {420, 560}, Speed = {25, 28}, Ring = {650, 850}, Clear = 120, Depth = 40,
+			},
+			Squall = {
+				Weight = {Any = 0, Drizzle = 2, Overcast = 2, Rain = 4, Thunder = 6, UltraStorm = 4},
+				Duration = {110, 170}, Radius = {150, 190}, Speed = {5, 8}, Ring = {420, 700}, Clear = 200, Depth = 20,
+				BoltEvery = {2.4, 4.2},   -- strikes that hit (warned Disasters.WARN s before)
+				Mast = 0.5,               -- how often one picks a boat inside the squall instead of open water
+			},
 		},
 	},
 	-- náhodné stáčení větru i během počasí

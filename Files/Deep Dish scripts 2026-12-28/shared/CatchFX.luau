@@ -620,7 +620,7 @@ function M.ZoneCount(z: string): (number, number, string?)
 	FishCfg = FishCfg or require(RS:WaitForChild("FishConfig"))
 	local got, tot = 0, 0
 	for name, sp in FishCfg.Species do
-		if FishingConfig.ZoneOf(sp) == z then
+		if FishingConfig.ZoneOf(sp) == z and not sp.Void then   -- (void fish are outside the sections: Economy.zoneSpecies)
 			tot += 1
 			if caught[name] then got += 1 end
 		end
@@ -633,7 +633,7 @@ end
 local function zoneProgress(species: string): string?
 	FishCfg = FishCfg or require(RS:WaitForChild("FishConfig"))
 	local spec = FishCfg.Species[species]
-	if not spec then return nil end
+	if not spec or spec.Void then return nil end
 	local got, tot, label = M.ZoneCount(FishingConfig.ZoneOf(spec))
 	return label and string.format("%s %d/%d", label, got, tot) or nil
 end

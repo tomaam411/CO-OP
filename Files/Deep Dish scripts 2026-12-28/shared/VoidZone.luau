@@ -12,6 +12,9 @@
 --   VeilFull ....... nothing but fog
 --   LandAt ......... where you come out on the far side (still nothing but fog)
 --   WrapAt ......... where you are taken across
+-- REACH (2026-12-29) = the depth where the fog takes you: WrapAt for a swimmer, a dark boat and the starter lantern, more
+-- for a boat with a better lantern lit (GearConfig Lantern Reach). The veil keeps its distance from it. VoidServer decides
+-- it and tells each player (attributes FogReach, FogSight); boats carry their lantern's (LanternReach, LanternSight).
 local VoidZone = {}
 
 -- outside every island, plate and seabed mesh (measured 2026-12-28: X -2611..2538, Z -1326..3267)
@@ -30,10 +33,15 @@ VoidZone.Horizon = {Density = 0.34, Offset = 0.55}
 VoidZone.Thick = {Density = 0.15, Offset = 0, Haze = 0, Light = 0.65}
 local FOG_DAY, FOG_NIGHT = Color3.fromRGB(140, 137, 147), Color3.fromRGB(30, 33, 46)   -- murky smoke grey (the user's reference)
 
--- ===== void fish (prepared 2026-12-28, nothing lives here yet) =====
--- To open the void: give a species in FishConfig Biomes = {"Void"} (and rod tables in FishingConfig.Biomes.Void), then
--- set Open = true. While it is false the void has no wild fish and the rod keeps using the biome under it.
-VoidZone.Open = false
+-- ===== the lanterns =====
+VoidZone.DarkSight = 95        -- studs to the closed fog with no lantern
+VoidZone.LightRadius = 60      -- studs round a lit boat where its lantern still keeps the fog off a swimmer
+VoidZone.ReachFall = 25        -- studs a second the reach shrinks after the light is gone: time to light it again
+
+-- ===== void fish (FishConfig, Biomes = {"Void"}, open since 2026-12-29) =====
+-- Each has a band of depth, spec.Void = {from, to}. While Open is false the void has no wild fish and the rod keeps
+-- using the biome under it.
+VoidZone.Open = true
 VoidZone.Name = "Void"
 VoidZone.Info = {Floor = {400, 600}, Fog = Color3.fromRGB(16, 12, 34), Glow = 0.4, Snow = 4}   -- same shape as Biomes.Info
 
@@ -57,8 +65,20 @@ end
 function VoidZone.MistK(fog: number?): number
 	return smooth(((fog or 0) - 1) / 0.6)
 end
-function VoidZone.VeilK(depth: number): number
-	return smooth((depth - VoidZone.VeilFrom) / (VoidZone.VeilFull - VoidZone.VeilFrom))
+function VoidZone.VeilK(depth: number, reach: number?): number
+	return smooth((depth - (reach or VoidZone.WrapAt) + VoidZone.WrapAt - VoidZone.VeilFrom) / (VoidZone.VeilFull - VoidZone.VeilFrom))
+end
+-- how far the flame has guttered (0..1): the warning, over the last 60 studs before the veil starts to close
+function VoidZone.GutterK(depth: number, reach: number): number
+	return smooth((depth - (reach - VoidZone.WrapAt + VoidZone.VeilFrom - 45)) / 60)
+end
+-- what a boat's own lantern gives it
+function VoidZone.BoatReach(boat: Instance): number
+	return boat:GetAttribute("LanternOn") and tonumber(boat:GetAttribute("LanternReach")) or VoidZone.WrapAt
+end
+-- does a species of this band (spec.Void) swim at this depth?
+function VoidZone.InBand(band: {number}, depth: number?): boolean
+	return depth ~= nil and depth >= band[1] and depth <= band[2]
 end
 -- one after the other, so nothing pops: the sky and the horizon turn into the fog's grey, then the shroud closes
 function VoidZone.TintK(depth: number): number
@@ -83,9 +103,10 @@ function VoidZone.Wrap(x: number, z: number, past: number?): (number?, number?)
 	return axis(x, R.MinX, R.MaxX, p), axis(z, R.MinZ, R.MaxZ, p)
 end
 
--- the void's fish region at (x, z), or nil (inside the map, or the void is not open yet)
+-- the void's fish region at (x, z), or nil. It begins where the plain lantern turns back: nearer in, the rod keeps using
+-- the biome under the fog.
 function VoidZone.Region(x: number, z: number): string?
-	return VoidZone.Open and VoidZone.Contains(x, z) and VoidZone.Name or nil
+	return VoidZone.Open and VoidZone.Depth(x, z) > VoidZone.WrapAt and VoidZone.Name or nil
 end
 
 -- self-check: the landing is inside the full veil and never wraps straight back; the two sides mirror each other
@@ -96,6 +117,14 @@ do
 		assert(x and z and math.abs(VoidZone.Depth(x, z) - VoidZone.LandAt) < 1e-3, "VoidZone: landing depth")
 		assert(VoidZone.Wrap(x, z) == nil, "VoidZone: a landing must not wrap again")
 	end
+	for _, r in {VoidZone.WrapAt, 300, 600} do   -- shut before the fog takes you, warned before it shuts, clear before that
+		assert(VoidZone.VeilK(r - 1, r) == 1 and VoidZone.GutterK(r - 80, r) > 0.5 and VoidZone.VeilK(r - 80, r) == 0
+			and VoidZone.GutterK(r - 125, r) == 0, "VoidZone: the veil and the warning follow the reach")
+		assert(VoidZone.Wrap(R.MaxX + r - 1, 0, r) == nil, "VoidZone: a reach carries you all the way")
+		local x, z = VoidZone.Wrap(R.MaxX + r + 1, 0, r)
+		assert(x and z and math.abs(VoidZone.Depth(x, z) - VoidZone.LandAt) < 1e-3, "VoidZone: landing after a long reach")
+	end
+	assert(VoidZone.InBand({140, 300}, 140) and not VoidZone.InBand({140, 300}, 301) and not VoidZone.InBand({140, 300}, nil), "VoidZone: bands")
 	assert(VoidZone.MistK(1) == 0 and VoidZone.MistK(1.6) == 1, "VoidZone: only Mist brings the fog in")
 	assert(VoidZone.Wrap(0, 0) == nil and not VoidZone.Contains(0, 0), "VoidZone: the lagoon is not the void")
 end

@@ -570,7 +570,7 @@ end
 local function fillLanternCard(item: any, c: Card)
 	local own = ownsLantern(item.Id)
 	c.name.Text = item.Name
-	c.sub.Text = string.format("Reach %.1fx, glow %.1fx", item.Range, item.Bright)
+	c.sub.Text = string.format("%d m into the fog, glow %.1fx", FCfg.Metres(item.Reach), item.Bright)
 	c.detail.Text = own and "" or lanternGoal(item)
 	setState(c, fittedLantern() == item.Id and "Fitted" or (own and "Owned" or "Locked"))
 end
@@ -621,7 +621,7 @@ local function renderCallouts()
 	local function say(key: string, value: string, sub: string?) callouts[key].value.Text, callouts[key].sub.Text = value, sub or "" end
 	local wind = cfg.SailBonus and string.format("+%d%% in a fair wind", math.floor(cfg.SailBonus * 100 + 0.5)) or nil
 	say("Rig", cfg.Drive == "Motor" and (cfg.RigName or "Engine") or (cfg.SailBonus and "Lugsail" or "Oars"), wind)
-	say("Lantern", lan.Name, string.format("Reach %.1fx", lan.Range))
+	say("Lantern", lan.Name, string.format("%d m into the fog", FCfg.Metres(lan.Reach)))
 	say("Seats", string.format("%d seats", seatsOf(cfg)))
 	say("Anchor", string.format("%d m anchor rope", FCfg.Metres(cfg.AnchorMaxDepth or 70)))
 	if specs then
@@ -669,18 +669,18 @@ local function renderBoatPanels()
 end
 
 local MAX_RANGE, MAX_BRIGHT = 1.6, 1.4
-for _, it in Gear.Items.Lantern do MAX_RANGE, MAX_BRIGHT = math.max(MAX_RANGE, it.Range), math.max(MAX_BRIGHT, it.Bright) end
+for _, it in Gear.Items.Lantern do MAX_RANGE, MAX_BRIGHT = math.max(MAX_RANGE, it.Reach), math.max(MAX_BRIGHT, it.Bright) end
 local function renderLanternPanels()
 	local item = Gear.ById.Lantern[selLantern or ""]
 	clearReq()
 	if not item then return end
 	infoName.Text = item.Name
-	infoDesc.Text = "Hangs from the bow of every boat you launch."
+	infoDesc.Text = "Hangs from the bow of every boat you launch. Lit, it carries you past the edge of the chart, into the fog."
 	local own, fitted = ownsLantern(item.Id), fittedLantern() == item.Id
 	if item.Unlock then reqLine(lanternGoal(item), own) end
 	price.Visible = false
 	setAction(fitted and "Fitted" or (own and "Fit lantern" or "Locked"), own and not fitted and "main" or "off")
-	setBar(1, "Reach", item.Range / MAX_RANGE, string.format("%.1fx", item.Range))
+	setBar(1, "Reach", item.Reach / MAX_RANGE, string.format("%d m", FCfg.Metres(item.Reach)))
 	setBar(2, "Glow", item.Bright / MAX_BRIGHT, string.format("%.1fx", item.Bright))
 end
 

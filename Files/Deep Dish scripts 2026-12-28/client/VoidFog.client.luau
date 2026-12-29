@@ -10,6 +10,8 @@
 --   the BILLOWS big soft puffs, each going from a lighter to a darker grey, drifting slowly: the patchy, smoky look (the user's
 --              reference picture, 2026-12-28), round the player inside the fog
 --   the VEIL   the screen clouds over completely just before VoidServer takes you across, and clears on the far side
+--   the LAMP   (2026-12-29) a lit lantern opens a pocket of clearer air in the fog (attribute FogSight), warms the smoke
+--              round it, and shows as a soft halo to everybody near; at the end of its reach (FogReach) the pocket closes
 -- All of it follows the player's depth outside the map, so both sides of the jump look the same.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -110,6 +112,7 @@ local SHELLS: {Shell} = {
 local MEAN_SHADE = 0.93
 local TURN, SHROUD_SORT = 0.45, 2600        -- degrees a second; studs ahead (the sea has 8000, all else is nearer)
 local shroud: BasePart? = nil
+local shroudSize, pocket = Vector3.one, 1   -- its built size, and the scale it is drawn at now
 local shroudMesh: EditableMesh, shroudPin: {number}
 local function shellGrid(s: Shell, seed: number): Grid
 	local g: Grid = {}
@@ -155,6 +158,7 @@ task.spawn(function()
 		local domes = {}
 		for i, s in SHELLS do domes[i] = shellGrid(s, i * 7.3) end
 		local sp, sm, pin = fogPart("FogShroud", domes, SHROUD_AT, true)
+		shroudSize = sp.Size
 		shroud, shroudMesh, shroudPin = sp, sm, pin
 		local variants: {BasePart} = {}
 		for v = 1, VARIANTS do
@@ -235,7 +239,54 @@ local function tintSky(k: number, c: Color3)
 	if k > 0 then Lighting:SetAttribute("FogTintColor", c) end
 end
 
+-- ================================================================ the lanterns in the fog
+local HALO_FAR, HALO_EVERY = 420, 0.1   -- studs a lamp shows through the fog; seconds between updates
+local halos: {[Instance]: BillboardGui} = {}
+local lampCol, lampK = Color3.fromRGB(255, 170, 90), 0   -- the light you are in, and how much of it there is (eased)
+local lampWant, nextHalo = 0, 0
+-- fog = how foggy it is here (0..1)
+local function lamps(at: Vector3, fog: number, daylight: number)
+	local boats = workspace:FindFirstChild("Boats")
+	local nearest = VoidZone.LightRadius
+	lampWant = 0
+	for _, b in boats and boats:GetChildren() or {} do
+		local lp = b:FindFirstChild("LanternLight", true)
+		local halo = halos[b]
+		if not lp or not lp:IsA("BasePart") then continue end
+		local d = (lp.Position - at).Magnitude
+		local lit = b:GetAttribute("LanternOn") == true
+		local col = b:GetAttribute("LanternColor") or lampCol
+		local out = VoidZone.GutterK(VoidZone.Depth(lp.Position.X, lp.Position.Z), VoidZone.BoatReach(b))
+		if lit and d < nearest then nearest, lampCol, lampWant = d, col, 1 - out end
+		local a = lit and fog * (1 - 0.7 * out) * (0.12 + 0.26 * smooth(40, 200, d)) * (1 - 0.55 * daylight) * (1 - smooth(HALO_FAR * 0.7, HALO_FAR, d)) or 0
+		if a > 0.01 and not halo then
+			halo = Instance.new("BillboardGui")
+			halo.Name, halo.LightInfluence, halo.Adornee = "LanternHalo", 0, lp
+			local img = Instance.new("ImageLabel")
+			img.Name, img.Image, img.BackgroundTransparency, img.Size = "Glow", "rbxassetid://6673021984", 1, UDim2.fromScale(1, 1)
+			img.Parent = halo
+			halo.Parent = folder
+			halos[b] = halo
+		end
+		if halo then
+			halo.Enabled = a > 0.01
+			local s = 0.2 * (b:GetAttribute("LanternSight") or VoidZone.DarkSight)
+			halo.Size = UDim2.fromScale(s, s)
+			local img = halo:FindFirstChild("Glow") :: ImageLabel
+			img.ImageColor3, img.ImageTransparency = col, 1 - a
+		end
+	end
+	for b, halo in halos do
+		if not b.Parent or not halo.Adornee or not halo.Adornee:IsDescendantOf(workspace) then
+			halo:Destroy()
+			halos[b] = nil
+		end
+	end
+end
+
 -- ================================================================ every frame
+local HOLD = 1.6             -- s the fog stays shut after the crossing: a long reach lands far short of its own veil
+local reach, sight, hold = VoidZone.WrapAt, VoidZone.DarkSight, 0
 local lastBody: Vector3? = nil
 RunService.RenderStepped:Connect(function(dt: number)
 	local cp = cam.CFrame.Position
@@ -243,7 +294,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local bp = root and root.Position or cp
 	local depth = VoidZone.Depth(bp.X, bp.Z)
-	local fogK, veilK = VoidZone.FogK(depth), VoidZone.VeilK(depth)
+	local wantReach = (player:GetAttribute("FogReach") :: number?) or VoidZone.WrapAt
+	reach = wantReach > reach and wantReach or math.max(wantReach, reach - VoidZone.ReachFall * dt)
+	sight += (((player:GetAttribute("FogSight") :: number?) or VoidZone.DarkSight) - sight) * (1 - math.exp(-dt * 1.6))
+	hold = math.max(hold - dt / HOLD, 0)
+	local fogK, gutter = VoidZone.FogK(depth), VoidZone.GutterK(depth, reach)
 	local gloom = (weather:GetAttribute("Gloom") :: number?) or 0
 	local daylight = SkyState.Compute(Lighting.ClockTime, gloom, (weather:GetAttribute("CloudCover") :: number?) or 0.5).daylight
 	local fogCol = VoidZone.FogColor(daylight)
@@ -251,14 +306,26 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if lastBody and (bp - lastBody).Magnitude > 400 and fogK > 0.5 then   -- taken across: the same fog is already round you
 		near:Clear()
 		near:Emit(NEAR_RATE * 3)   -- a first few; the shroud and the veil cover while the rest gather
+		hold = 1
 	end
 	lastBody = bp
+	local veilK = math.max(VoidZone.VeilK(depth, reach), smooth(0, 0.7, hold))
 
 	-- the mist takes the colour of the low sky, and of the fog near the edge
 	-- misty weather is the same fog, thinner, so the sea round the boat stays readable
 	local misty = VoidZone.MistK(weather:GetAttribute("Fog") :: number?) * (1 - Dawn.weight)
 	local tint = math.max(VoidZone.TintK(depth), misty)
 	local shut = math.max(VoidZone.ShroudK(depth), MIST_SHUT * misty)
+	-- inside the fog the shroud is drawn as wide as the lantern's clear air, and draws in as the flame gutters
+	local inK = smooth(20, 110, depth)
+	local wide = 1 + (sight * (1 - 0.35 * gutter) / SHELLS[1].radius - 1) * inK
+	nextHalo -= dt
+	if nextHalo <= 0 then
+		nextHalo = HALO_EVERY
+		lamps(bp, hidden and 0 or math.max(fogK, 0.6 * misty), daylight)
+	end
+	lampK += (lampWant - lampK) * (1 - math.exp(-dt * 3))
+	local warm = lampK * inK * (0.24 - 0.14 * daylight)
 	local m = Palette.At(Lighting.ClockTime, gloom)
 	local low = m.hor:Lerp(m.veil, 0.25 * daylight)
 	if mist then
@@ -284,17 +351,22 @@ RunService.RenderStepped:Connect(function(dt: number)
 
 	if shroud then
 		shroud.Transparency = hidden and 1 or math.max(1 - shut, CLEAREST)
-		local cf = CFrame.new(cp.X, Ocean.WATER_LEVEL, cp.Z) * CFrame.Angles(0, math.rad(os.clock() * TURN % 360), 0) * CFrame.new(SHROUD_AT)
+		if math.abs(wide - pocket) > 0.004 then
+			pocket = wide
+			shroud.Size = shroudSize * pocket
+		end
+		local cf = CFrame.new(cp.X, Ocean.WATER_LEVEL, cp.Z) * CFrame.Angles(0, math.rad(os.clock() * TURN % 360), 0) * CFrame.new(SHROUD_AT * pocket)
 		shroud.CFrame = cf
-		local c = Palette.NeonIn(fogCol)
+		local c = Palette.NeonIn(fogCol:Lerp(lampCol, warm * 0.35))
 		shroud.Color = Color3.new(c.R / MEAN_SHADE, c.G / MEAN_SHADE, c.B / MEAN_SHADE)
-		local far = cf:PointToObjectSpace(cp + cam.CFrame.LookVector * SHROUD_SORT)
+		local far = cf:PointToObjectSpace(cp + cam.CFrame.LookVector * SHROUD_SORT) / pocket
 		for k = 1, 3 do shroudMesh:SetPosition(shroudPin[k], far + SORT_PIN[k]) end
 	end
 	tintSky(tint, fogCol)
 	nearPart.CFrame = CFrame.new(bp.X, math.max(bp.Y, Ocean.WATER_LEVEL) + 18, bp.Z)
-	shade(fogCol)
-	near.Rate = hidden and 0 or NEAR_RATE * smooth(0.2, 0.8, fogK)
+	shade(fogCol:Lerp(lampCol, warm))
+	-- fewer puffs in the clear air of a good lantern, all of them again as it gutters
+	near.Rate = hidden and 0 or NEAR_RATE * smooth(0.2, 0.8, fogK) * (1 - 0.7 * smooth(VoidZone.DarkSight, 300, sight) * inK * (1 - gutter))
 
 	if gui.Enabled ~= (veilK > 0) then gui.Enabled = veilK > 0 end
 	if veilK > 0 then

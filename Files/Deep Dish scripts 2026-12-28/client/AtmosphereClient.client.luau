@@ -291,6 +291,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local rd = Ocean.SurfaceAt(bodyRoot.Position) - bodyRoot.Position.Y
 		if rd > 0 then lookWant = rd end
 	end
+	-- the void outside the map has no bed and lets no light in: its water looks this much deeper than it is
+	if lookWant > 0 then lookWant += 70 * smooth((VoidZone.Depth(pos.X, pos.Z) - 60) / 120) end
 	dLook += (lookWant - dLook) * (1 - math.exp(-dt * 2.5))
 	local dl = dLook
 	local gate = smooth(OceanMaps.SeaDepth(pos.X, pos.Z) / Cfg.MinWaterColumn)

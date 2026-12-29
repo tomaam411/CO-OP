@@ -28,6 +28,7 @@ local RunService = game:GetService("RunService")
 local AssetService = game:GetService("AssetService")
 local F = require(RS:WaitForChild("FishingConfig")) :: any
 local Waters = require(RS:WaitForChild("Waters")) :: any
+local VoidZone = require(RS:WaitForChild("VoidZone")) :: any
 local RodModels = require(RS:WaitForChild("RodModels")) :: any
 local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
@@ -35,6 +36,7 @@ local Special = require(RS:WaitForChild("SpecialFish")) :: any   -- Secret / Div
 local specialWeather = RS:WaitForChild("Weather")
 local Lighting = game:GetService("Lighting")
 local Ocean = require(RS:WaitForChild("OceanCore")) :: any
+local Disasters = require(game:GetService("ReplicatedStorage"):WaitForChild("Disasters")) :: any
 local CaveWater = require(RS:WaitForChild("CaveWater")) :: any   -- the cavern's swamp water: its own surface, bobber only
 local FishBuilder = require(RS:WaitForChild("FishBuilder")) :: any
 local FishService = require(script.Parent:WaitForChild("FishService")) :: any
@@ -723,7 +725,8 @@ local function liveBias(rec: any): (number, number)   -- (big-fish bias, luck mu
 end
 local REF_LEN = 3   -- studs: a live fish's pull towards big species is measured against a 3-stud fish
 
-local function candidates(s: Session, mode: string): { [string]: any }
+-- reach: how far into the fog the angler's lantern carries them (VoidServer); void fish past it do not come
+local function candidates(s: Session, mode: string, reach: number?): { [string]: any }
 	local list = {}
 	local y = s.hookPos.Y
 	local zoneR = s.zone and s.zone.Rarity or {}
@@ -742,7 +745,7 @@ local function candidates(s: Session, mode: string): { [string]: any }
 	if boost > 1 then luck = math.max(luck, math.min(25, luck * boost)) end
 	local base, geared = 0, 0
 	if FishService.SpeciesWeights then
-		for name, e in FishService.SpeciesWeights(s.biome, s.water) do
+		for name, e in FishService.SpeciesWeights(s.biome, s.water, math.min(VoidZone.Depth(s.hookPos.X, s.hookPos.Z), reach or VoidZone.WrapAt)) do
 			local spec = e.spec
 			if canLand(s.rod, name) and FishBuilder.Extent(name)
 				and y >= spec.Depth[1] - F.SinkTolerance and y <= spec.Depth[2] + F.RiseTolerance then
@@ -843,7 +846,7 @@ local function spawnFish(p: Player, s: Session)
 	if not pick then return end
 	local forced = s.force and CFG.Species[s.force]   -- Studio debug: this species, whatever the biome / depth
 	local mode = modeOf(p)
-	local list = forced and { [s.force] = { Weight = 1, spec = forced, zone = true } } or candidates(s, mode)
+	local list = forced and { [s.force] = { Weight = 1, spec = forced, zone = true } } or candidates(s, mode, p:GetAttribute("FogReach"))
 	-- Secret / Divine fish: their own flat roll per arrival, only where the biome, the current weather, the hour and the
 	-- hook's depth all meet that fish's conditions (shared/SpecialFish). Rod luck, bait, biome and zone odds do not apply.
 	-- odds (CatchOdds): pList = the chance the arrival comes from the weighted list, pSp = this species' chance
@@ -1895,6 +1898,7 @@ local function stepSession(p: Player, s: Session, dt: number)
 					and Vector2.new(s.hookPos.X - hp.X, s.hookPos.Z - hp.Z).Magnitude < hr then
 					s.lure *= 1.6
 				end
+				s.lure *= Disasters.Lure(s.hookPos.X, s.hookPos.Z)   -- the rim of a maelstrom
 			end
 			s.nextSpawn = t + rnd:NextNumber(0.3, 1)
 			setState(p, s, "Sink")

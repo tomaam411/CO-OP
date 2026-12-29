@@ -25,6 +25,8 @@ local Admin = require(script.Parent:WaitForChild("AdminService"))
 local Story = require(script.Parent:WaitForChild("Story"))
 local Quests = require(script.Parent:WaitForChild("Quests"))
 local DryZones = require(RS:WaitForChild("DryZones")) :: any   -- air pockets below sea level (the cavern, the rooms)
+local VoidZone = require(RS:WaitForChild("VoidZone"))
+local Disasters = require(RS:WaitForChild("Disasters"))
 local Gear = require(RS:WaitForChild("GearConfig")) :: any   -- the owner's boat lantern (attribute GearLantern)
 
 local PhysicsService = game:GetService("PhysicsService")
@@ -47,6 +49,8 @@ local DOCK_RANGE = 340                     -- an island pier counts as "near" wi
 local MIN_DEPTH = 3.5                      -- water must be at least this deep under the whole hull
 local CLICK_RANGE = 16                     -- jak daleko od sedadla se na něj dá kliknout
 local SEIZE_TIME = 1                       -- s the server keeps a driven boat after it reported impossible motion
+local SEIZE_AFTER = 0.4                    -- s the motion must stay impossible: one bump, a wave or a hitch is not cheating
+local LEAP_BUDGET = 4                      -- s of flat-out sailing a hull may cover at once (a lagging driver catching up); more is a teleport
 local WORLD_LIMIT = 60000                -- horizontal distance from the origin after which a boat is considered lost (was 4000: boats vanished there)
 
 local boats = {}        -- [model] = {sim=, seat=, prompt=, owner=, flipT=}
@@ -82,6 +86,15 @@ local function refreshRayFilter()
 	rayParams.FilterDescendantsInstances = ex
 	return ex
 end
+
+-- a lightning strike puts out the lanterns next to it
+RS:WaitForChild("WeatherEvents"):WaitForChild("LightningServer").Event:Connect(function(pos)
+	if typeof(pos) ~= "Vector3" then return end
+	for _, boat in BOAT_FOLDER:GetChildren() do
+		local root = boat:IsA("Model") and boat.PrimaryPart
+		if root and ((root.Position - pos) * Vector3.new(1, 0, 1)).Magnitude < Disasters.STRIKE_R then setLantern(boat, false) end
+	end
+end)
 
 local function setAnchor(boat, on)
 	local root = boat.PrimaryPart
@@ -198,7 +211,7 @@ local function applyLanternGear(boat: Model, owner: Player)
 	local lp = boat:FindFirstChild("LanternLight", true)
 	if lp then
 		for _, l in lp:GetChildren() do
-			if l:IsA("Light") then
+			if l:IsA("Light") and l.Name ~= "Soft" then
 				if l:GetAttribute("BaseBrightness") == nil then
 					l:SetAttribute("BaseBrightness", l.Brightness)
 					l:SetAttribute("BaseColor", l.Color)
@@ -208,9 +221,21 @@ local function applyLanternGear(boat: Model, owner: Player)
 				l.Color = g.Color or (l:GetAttribute("BaseColor") :: Color3)
 				local base = l:GetAttribute("BaseRange")
 				if typeof(base) == "number" then (l :: any).Range = math.min(base * g.Range, 60) end   -- 60 = Roblox's Range cap
+				l:SetAttribute("Lit", l.Brightness)   -- BoatClient flickers and gutters every light from this
 			end
 		end
+		-- the lamp's own spread over the water: the beam is at the Range cap already, this one still grows
+		local soft = lp:FindFirstChild("Soft") or Instance.new("PointLight")
+		soft.Name, soft.Shadows, soft.Range, soft.Brightness = "Soft", false, math.min(10 + g.Sight / 6, 60), 0.9 * (g.Range - 1)
+		local glow = lp:FindFirstChild("Glow")
+		soft.Color = g.Color or glow and glow.Color or Color3.fromRGB(255, 170, 90)
+		soft.Enabled = boat:GetAttribute("LanternOn") == true
+		soft:SetAttribute("Lit", soft.Brightness)
+		soft.Parent = lp
+		boat:SetAttribute("LanternColor", soft.Color)
 	end
+	boat:SetAttribute("LanternReach", g.Reach)   -- how far into the edge fog it carries the boat (VoidServer, VoidFog)
+	boat:SetAttribute("LanternSight", g.Sight)
 	local flame = boat:FindFirstChild("Lantern_Flame", true)
 	if flame and flame:IsA("BasePart") then
 		if flame:GetAttribute("BaseColor") == nil then flame:SetAttribute("BaseColor", flame.Color) end
@@ -227,6 +252,11 @@ local function setupBoat(boat, owner)
 	seat.CanTouch = false   -- seats are taken only by clicking (ClickZone); touching must not sit a swimmer surfacing under the hull
 	for _, d in boat:GetDescendants() do
 		if d:IsA("BasePart") then d.CollisionGroup = GROUP_HULL end
+	end
+	-- hulls neither bounce off piers, rocks and each other nor stick fast on sand
+	local colliders = boat:FindFirstChild("Collision")
+	for _, p in colliders and colliders:GetChildren() or {} do
+		if p:IsA("BasePart") then p.CustomPhysicalProperties = PhysicalProperties.new(p.CurrentPhysicalProperties.Density, 0.1, 0, 100, 100) end
 	end
 	local wheel = boat:FindFirstChild("Wheel", true)
 	if wheel and wheel:IsA("BasePart") then wheel.CanQuery = false end   -- clicks pass through it to the helm's ClickZone behind
@@ -360,16 +390,17 @@ local function setupBoat(boat, owner)
 				Story.Advance(plr, "Launch") -- a rowboat launched before collecting the bill
 				Story.Advance(plr, "Board")
 			end
-			entry.sim:Stop()
+			-- the last forces stay on: they float the hull until the driver's client takes its first step
 			setOwner(root, plr)
 		elseif hum then
 			hum.Sit = false   -- not your boat
 		else
-			Quests.CheckArrival(owner, boat)
+			task.spawn(Quests.CheckArrival, owner, boat)   -- before Driver is cleared; an error there must not keep the boat from the server
 			boat:SetAttribute("Driver", 0)
 			boat:SetAttribute("RowThr", 0)
 			boat:SetAttribute("RowStr", 0)
 			setOwner(root, nil)
+			entry.sim:Step(1 / 60, 0, 0)   -- the server's forces are as old as the last boarding
 		end
 		refreshPrompts()
 	end)
@@ -548,6 +579,10 @@ local function launch(player, boatType)
 	boat:PivotTo(cf)
 	boat.Parent = BOAT_FOLDER
 	local e = setupBoat(boat, player)
+	if not player.Parent then   -- left while the boat was being rigged (mesh downloads)
+		destroyBoat(boat)
+		return false, ""
+	end
 	setLantern(boat, true)
 	setAnchor(boat, false)
 	active[player] = boat
@@ -795,7 +830,7 @@ for _, plr in Players:GetPlayers() do bellFor(plr) end
 Players.PlayerRemoving:Connect(function(plr) bellReady[plr] = nil end)
 
 -- ---------------------------------------------------------------- swimmers vs hulls
--- Swimming is driven by a LinearVelocity with a huge MaxForce, so no hull mass can resist a swimmer pushing up.
+-- Swimming is driven by a LinearVelocity, so a swimmer pushing up would lift a light hull.
 -- Every player in the water gets the BoatSwimmer collision group (passes through hulls); see SwimmerGroup.
 -- The owning client applies the same rule every physics step for its own character (BoatClient), this copy is what
 -- the server's physics (empty boats) sees.
@@ -837,15 +872,25 @@ RunService.Heartbeat:Connect(function(dt)
 			-- on a client-owned part).
 			local root, cfg = boat.PrimaryPart, e.sim.cfg
 			local driver = boat:GetAttribute("Driver")
-			if root and not root.Anchored and driver ~= 0 and not e.seized
-				and not Admin.IsOwner(Players:GetPlayerByUserId(driver or 0)) then   -- owners are exempt
+			if not root or root.Anchored or driver == 0 or e.seized then
+				e.lastP, e.budget, e.badT = nil, nil, 0
+			elseif not Admin.IsOwner(Players:GetPlayerByUserId(driver or 0)) then   -- owners are exempt
 				local v, p = root.AssemblyLinearVelocity, root.Position
 				local hv = Vector3.new(v.X, 0, v.Z)
 				local maxS, maxV = cfg.MaxSpeed * 1.25, cfg.MaxVertSpeed * 1.25
 				local tooHigh = p.Y - BoatPhysics.WaterHeight(p.X, p.Z) > cfg.MaxAirHeight
-				if hv.Magnitude > maxS or math.abs(v.Y) > maxV or (tooHigh and v.Y > 0) then
+				e.badT = (hv.Magnitude > maxS or math.abs(v.Y) > maxV or (tooHigh and v.Y > 0)) and (e.badT or 0) + dt or 0
+				-- distance covered against what the hull could have sailed; the edge fog's own crossing (VoidServer) is free
+				local from = e.lastP or p
+				local moved = Vector3.new(p.X - from.X, 0, p.Z - from.Z)
+				local fog = VoidZone.Contains(p.X, p.Z) and VoidZone.Contains(from.X, from.Z) and moved.Magnitude > 400
+				e.budget = math.min((e.budget or math.huge) + maxS * dt, maxS * LEAP_BUDGET) - (fog and 0 or moved.Magnitude)
+				e.lastP = p
+				if e.badT > SEIZE_AFTER or e.budget < 0 then
 					e.seized = true
 					setOwner(root, nil)
+					if e.budget < 0 then boat:PivotTo(boat:GetPivot() + (from - p)) end
+					e.sim:Step(dt, 0, 0)
 					local nh = hv.Magnitude > maxS and hv.Unit * maxS or hv
 					root.AssemblyLinearVelocity = Vector3.new(nh.X, tooHigh and math.min(v.Y, 0) or math.clamp(v.Y, -maxV, maxV), nh.Z)
 					task.delay(SEIZE_TIME, function()
@@ -874,12 +919,12 @@ RunService.Heartbeat:Connect(function(dt)
 				local look = root.CFrame.LookVector
 				local flat = Vector3.new(look.X, 0, look.Z)
 				if flat.Magnitude < 0.1 then flat = Vector3.zAxis end
-				local pos = Vector3.new(root.Position.X, 1.5, root.Position.Z)
+				local pos = Vector3.new(root.Position.X, BoatPhysics.WaterHeight(root.Position.X, root.Position.Z) + 1.5, root.Position.Z)
 				boat:PivotTo(CFrame.lookAt(pos, pos + flat))
 				e.flipT = 0
 			end
 			local p = root.Position
-			if p.Y < -60 or p.Y > 300 or Vector3.new(p.X, 0, p.Z).Magnitude > WORLD_LIMIT then
+			if p ~= p or p.Y < -60 or p.Y > 300 or Vector3.new(p.X, 0, p.Z).Magnitude > WORLD_LIMIT then
 				if active[e.owner] == boat then
 					active[e.owner] = nil
 					e.owner:SetAttribute("ActiveBoat", "")

@@ -19,6 +19,7 @@ local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local Biomes = require(RS:WaitForChild("Biomes")) :: any
 local Waters = require(RS:WaitForChild("Waters")) :: any
 local CaveWater = require(RS:WaitForChild("CaveWater")) :: any
+local VoidZone = require(RS:WaitForChild("VoidZone")) :: any
 local Chart = require(RS:WaitForChild("SeaChart"))
 local Data = require(script.Parent:WaitForChild("FishingData")) :: any
 local Mutations = require(RS:WaitForChild("Mutations")) :: any   -- (2026-12-10) catch achievements
@@ -36,7 +37,7 @@ local push: RemoteEvent? = nil     -- set by Start
 -- species per Bestiary section (depth zone), for "section complete"
 local zoneSpecies: { [string]: { string } } = {}
 for name, spec in CFG.Species do
-	if spec.Event then continue end   -- (C1, 2026-12-13) the event Leviathan is owners-only: a section must be finishable
+	if spec.Event or spec.Void then continue end   -- (C1, 2026-12-13) the event Leviathan is owners-only: a section must be finishable (void fish are extra: old sections stay complete)
 	local z = F.ZoneOf(spec)
 	zoneSpecies[z] = zoneSpecies[z] or {}
 	table.insert(zoneSpecies[z], name)
@@ -492,6 +493,8 @@ function M.Start(pushEvent: RemoteEvent)
 						local water = Waters.At(pos.X, pos.Z, place)
 						if water and not prof.Found[water] then M.Discover(p, water) end
 						if not prof.Found.Gloamfen and CaveWater.At(pos) then M.Discover(p, "Gloamfen") end
+					elseif not prof.Found.Void and VoidZone.Region(pos.X, pos.Z) then
+						M.Discover(p, "Void")
 					end
 					local here = ""
 					for _, isl in Econ.Islands do

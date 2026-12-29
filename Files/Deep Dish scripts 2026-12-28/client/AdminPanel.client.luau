@@ -585,14 +585,15 @@ do
 		b.Activated:Connect(function() call("Weather", s) end)
 		stateButtons[s] = b
 	end
-	button(page, "Spawn tornado", 0, 162, 224).Activated:Connect(function() call("Storm", "Tornado") end)
-	button(page, "Spawn hurricane", 232, 162, 224).Activated:Connect(function() call("Storm", "Hurricane") end)
-	button(page, "Remove storm", 464, 162, 222).Activated:Connect(function() call("Storm", "Remove") end)
-	for i, t in { { "Dawn", 6 }, { "Noon", 12 }, { "Sunset", 17.8 }, { "Midnight", 0 } } do
-		button(page, t[1], (i - 1) * 172, 216, 164).Activated:Connect(function() call("Time", t[2]) end)
+	for i, e in { { "Tornado", "Tornado" }, { "Hurricane", "Hurricane" }, { "Maelstrom", "Maelstrom" }, { "Rogue wave", "RogueWave" },
+		{ "Lightning squall", "Squall" }, { "Remove event", "Remove" } } do   -- the events at sea (StormEvents)
+		button(page, e[1], (i - 1) % 3 * 232, 162 + (i - 1) // 3 * 38, 222).Activated:Connect(function() call("Storm", e[2]) end)
 	end
-	local clockBtn = button(page, "", 0, 270, 336)
-	local wxBtn = button(page, "", 344, 270, 342)
+	for i, t in { { "Dawn", 6 }, { "Noon", 12 }, { "Sunset", 17.8 }, { "Midnight", 0 } } do
+		button(page, t[1], (i - 1) * 172, 254, 164).Activated:Connect(function() call("Time", t[2]) end)
+	end
+	local clockBtn = button(page, "", 0, 308, 336)
+	local wxBtn = button(page, "", 344, 308, 342)
 	clockBtn.Activated:Connect(function() call("HoldClock", not Lighting:GetAttribute("HoldClock")) end)
 	wxBtn.Activated:Connect(function() call("HoldWeather", not Weather:GetAttribute("HoldWeather")) end)
 
@@ -601,7 +602,7 @@ do
 		for s, b in stateButtons do b:SetAttribute("Selected", s == st) end
 		local h = Lighting.ClockTime
 		now.Text = string.format("%02d:%02d, %s%s", math.floor(h), math.floor(h % 1 * 60), prettyName(tostring(st)):lower(),
-			Weather:GetAttribute("HurricaneActive") and ", " .. tostring(Weather:GetAttribute("HurricaneKind")):lower() .. " out at sea" or "")
+			(Weather:GetAttribute("EventKind") or "") ~= "" and ", " .. prettyName(tostring(Weather:GetAttribute("EventKind"))):lower() .. " out at sea" or "")
 		local hc, hw = Lighting:GetAttribute("HoldClock") == true, Weather:GetAttribute("HoldWeather") == true
 		clockBtn.Text = hc and "Day and night paused" or "Day and night running"
 		wxBtn.Text = hw and "Weather cycle paused" or "Weather cycle running"

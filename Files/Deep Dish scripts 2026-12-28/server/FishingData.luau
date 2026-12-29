@@ -19,6 +19,8 @@
 --   XP = total XP (the level is derived, EconomyConfig.LevelOf), LvPaid = highest level whose reward was paid,
 --   Found = { [biome] = true } places discovered, Claimed = { [key] = true } one-time rewards paid,
 --   Boats = { [type] = true } boats bought, Bag[i].Lock = true: never sold
+--   Store = { [boat type] = { the same records as Bag } } fish kept in that boat's chest or freezer (2026-12-29, additive;
+--   only MoveFish changes it, only while the profile is saved). A fish is in Bag or in one Store list, never in both.
 --   Quests = { A = { [questId] = { P = { count per goal } } }, D = { [questId] = os.time of the last hand-in } } the quest
 --   boards (2026-11-24, additive; written only through Quests). The old random Contracts board was dropped that day:
 --   a profile's Contracts key is no longer read, so it falls away at the next save.
@@ -62,6 +64,7 @@ local SeaChart = require(RS:WaitForChild("SeaChart"))
 local Mutations = require(RS:WaitForChild("Mutations")) :: any   -- (2026-12-10) index cells, records, the fish's look
 local FishSizes = require(RS:WaitForChild("FishSizes")) :: any
 local MutationLook = require(RS:WaitForChild("MutationLook")) :: any
+local FishStorage = require(script.Parent:WaitForChild("FishStorage")) :: any
 local RestCfg = require(RS:WaitForChild("RestaurantConfig")) :: any
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -75,7 +78,7 @@ local JOB = game.JobId ~= "" and game.JobId or "studio"
 
 type Profile = { Schema: number, Log: { [string]: any }, Bag: { any }, Total: number, Rod: string, Rods: { [string]: boolean }, RodsV: number,
 	Gear: { [string]: string }, Money: number, Baits: { [string]: number }, BaitsV: number, Order: { string },
-	XP: number, LvPaid: number, Found: { [string]: boolean }, Claimed: { [string]: boolean }, Quests: any, Boats: { [string]: boolean },
+	XP: number, LvPaid: number, Found: { [string]: boolean }, Claimed: { [string]: boolean }, Quests: any, Boats: { [string]: boolean }, Store: { [string]: { any } },
 	Crew: { [string]: { [string]: number } }, Pantry: { [string]: number }, CookBest: { [string]: number },
 	CookXP: number, CookPaid: number, CookStats: { N: number, R: { [string]: number }, S: { [string]: number } },
 	Settings: { [string]: number | boolean }, Dex: { [string]: { [string]: { T: number, K: number } } }, Records: any,
@@ -90,7 +93,7 @@ pcall(function() store = DataStoreService:GetDataStore(STORE) end)
 
 local function template(): Profile
 	return { Schema = SCHEMA, Log = {}, Bag = {}, Total = 0, Rod = F.StarterRod, Rods = {}, RodsV = 2, Gear = table.clone(Gear.Starter),
-		Money = Gear.StartCoins, Baits = {}, BaitsV = 1, Order = {}, XP = 0, LvPaid = 1, Found = {}, Claimed = {}, Quests = { A = {}, D = {} }, Boats = {}, Crew = {},
+		Money = Gear.StartCoins, Baits = {}, BaitsV = 1, Order = {}, XP = 0, LvPaid = 1, Found = {}, Claimed = {}, Quests = { A = {}, D = {} }, Boats = {}, Store = {}, Crew = {},
 		Pantry = table.clone(Cook.StarterPantry), CookBest = {}, CookXP = 0, CookPaid = 1, CookStats = { N = 0, R = {}, S = {} },
 		Settings = { FirstShift = true }, Dex = {}, Records = { Muts = {}, Sizes = {}, Top = {}, Mutated = 0 }, Restaurant = { Name = "", Level = 1 }, ChartV1 = SeaChart.Empty }
 end
@@ -249,7 +252,14 @@ local function load(p: Player): Entry
 	prof.StoryStep = if type(loaded.StoryStep) == "string" then loaded.StoryStep else nil
 	prof.Log = type(loaded.Log) == "table" and loaded.Log or {}
 	prof.Bag = type(loaded.Bag) == "table" and loaded.Bag or {}
-	for _, r in prof.Bag do   -- a fish left on a cutting board (crash, leave) comes back
+	local fish = table.clone(prof.Bag)
+	for bt, list in type(loaded.Store) == "table" and loaded.Store or {} do   -- (kept whatever its boat or room is now: never lose a fish)
+		if type(bt) == "string" and type(list) == "table" and #list > 0 then
+			prof.Store[bt] = list
+			table.move(list, 1, #list, #fish + 1, fish)
+		end
+	end
+	for _, r in fish do   -- a fish left on a cutting board (crash, leave) comes back
 		if type(r) == "table" then
 			r.Cooking = nil
 			if r.Fav then r.Lock, r.Fav = true, nil end   -- (2026-12-28) favorites are locks now
@@ -819,6 +829,33 @@ end
 function M.ConsumeFish(p: Player, id: string)
 	M.HideFish(p, id)
 	removeFromBag(p, id)
+end
+
+-- ================================================================ fish kept on a boat (BoatStorage.server)
+-- the live list of one boat type's hold (read-only for callers)
+function M.Stored(p: Player, boatType: string): { any }
+	local e = entries[p]
+	return e and e.profile.Store[boatType] or {}
+end
+-- fish between the bag and the hold: aboard = into the boat (room for cap), else into the bag (MaxBag). Both lists are in
+-- the one saved profile, so a save holds the fish exactly once. Returns the records moved.
+function M.MoveFish(p: Player, boatType: string, ids: { string }, aboard: boolean, cap: number): { any }
+	local e = entries[p]
+	if not e or e.state ~= "ready" then return {} end
+	local bag, hold = e.profile.Bag, e.profile.Store[boatType] or {}
+	local moved
+	if aboard then
+		moved = FishStorage.Move(bag, hold, cap, ids, function(r) return not r.Cooking and r.Id ~= p:GetAttribute("LiveBaitId") end)
+	else
+		moved = FishStorage.Move(hold, bag, F.MaxBag, ids)
+	end
+	if #moved == 0 then return moved end
+	e.profile.Store[boatType] = #hold > 0 and hold or nil
+	e.dirty = true
+	for _, r in moved do   -- the Tools follow the records
+		if aboard then M.HideFish(p, r.Id) else giveTool(p, r) end
+	end
+	return moved
 end
 
 -- ================================================================ cooking (CookingServer)

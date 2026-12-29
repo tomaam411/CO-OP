@@ -29,7 +29,9 @@ local BoatFX = require(BoatsRS:WaitForChild("BoatFX"))
 local WeatherIcons = require(RS:WaitForChild("WeatherIcons"))
 local Sfx = require(RS:WaitForChild("Sfx"))   -- (S4, 2026-12-06: oars, hull, sail, rigging, anchor rope)
 local Splash = require(RS:WaitForChild("Splash")) :: any   -- (V7: night plankton round the oars and the swimmer)
+local BoatFeel = require(BoatsRS:WaitForChild("BoatFeel")) :: any   -- engine, hull, helm, lantern and sail sounds; smoke, prop wash, bow spray
 local SwimmerGroup = require(BoatsRS:WaitForChild("SwimmerGroup"))
+local VoidZone = require(RS:WaitForChild("VoidZone")) :: any
 local R6Pose = require(RS:WaitForChild("R6Pose"))
 local OceanAssets = RS:WaitForChild("OceanAssets")
 local Tex = OceanAssets:WaitForChild("TextureIds")
@@ -403,6 +405,8 @@ local function updateFx(dt)
 	end
 end
 
+BoatFeel.Init({surfaceY = surfaceY, ring = ring, droplets = makeDroplets, splashAt = splashAt, hullPoint = hullPoint})
+
 -- ================================================================ boats
 local entries = {}  -- [boat] = {...}
 
@@ -424,7 +428,24 @@ local function setupBoat(boat)
 		masked = false,
 	}
 	local sm = root:FindFirstChild("SailMotor")
-	if sm then e.sail = {m = sm, a = 0, av = 0, seed = math.random() * 10} end
+	if sm then
+		local cloth = {}   -- the sail's bones: where across the sail they sit, which way is sideways for each, how far out they rest
+		local sail = sm.Part1
+		if sail then
+			local side = (sm.C0 * sm.C1:Inverse()):VectorToObjectSpace(Vector3.xAxis)
+			local spar = sail:FindFirstChild("Spar", true)
+			for _, b in sail:GetDescendants() do
+				local u, v = b.Name:match("Cloth_(%d)_(%d)$")
+				if u and spar and b:IsA("Bone") then
+					local at = sail.CFrame:ToObjectSpace(b.WorldCFrame)
+					table.insert(cloth, {b = b, u = tonumber(u) / 4, v = tonumber(v) / 4, dir = at:VectorToObjectSpace(side),
+						rest = (at.Position - sail.CFrame:PointToObjectSpace(spar.WorldPosition)):Dot(side)})
+				end
+			end
+		end
+		local size = sail and sail.Size or Vector3.one
+		e.sail = {m = sm, a = 0, av = 0, seed = math.random() * 10, cloth = cloth, chord = math.max(size.X, size.Z), belly = 0, bv = 0, t = 0}
+	end
 	-- one splash emitter per oar, moved to the water surface where its blade enters (a shared one fired both
 	-- bursts from wherever it was moved last, so only one oar ever splashed)
 	for _, m in root:GetChildren() do
@@ -566,9 +587,8 @@ end
 -- ================================================================ motor (cfg.Drive == "Motor")
 -- the outboard / rudder swings with the steering (EngineYaw: tiller to starboard swings the leg to port and turns the
 -- bow to port, so it follows str directly), the wheel turns with it (WheelTurn), the prop spins with the throttle
--- (PropSpin rad/s, kept low enough that 3 blades never strobe backwards). The engine loop idles while someone is at the
--- helm and rises in pitch and volume with the throttle (EngineSound / EnginePitch / EngineVolume).
-local function animateMotor(e, dt)
+-- (PropSpin rad/s, kept low enough that 3 blades never strobe backwards). BoatFeel.Engine makes the noise and the smoke.
+local function animateMotor(e, dt, own: boolean)
 	local cfg = e.cfg
 	local on = (e.boat:GetAttribute("Driver") or 0) ~= 0
 	local thr, str = on and e.thr or 0, on and e.str or 0
@@ -586,22 +606,7 @@ local function animateMotor(e, dt)
 			mv.m.Transform = CFrame.Angles(0, 0, e.propA)
 		end
 	end
-	if not cfg.EngineSound then return end
-	local eng = e.engine
-	if not eng then
-		eng = Sfx.Loop(cfg.EngineSound, e.root)
-		eng.Looped = true
-		eng.RollOffMode, eng.RollOffMinDistance, eng.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 12, 140
-		e.engine = eng
-	end
-	local want = on and (cfg.EngineVolume or 0.5) * (0.35 + 0.65 * e.rev) or 0
-	eng.Volume += (want - eng.Volume) * math.min(dt * 4, 1)
-	eng.PlaybackSpeed = (cfg.EnginePitch or 1) * (0.75 + 0.5 * e.rev)
-	if on and not eng.IsPlaying then
-		eng:Play()
-	elseif not on and eng.IsPlaying and eng.Volume < 0.004 then
-		eng:Stop()
-	end
+	BoatFeel.Engine(e, dt, on, thr, own)
 end
 
 -- ================================================================ anchor
@@ -621,7 +626,11 @@ local function updateAnchor(e, dt)
 		if e.dropT ~= aT then
 			e.dropT = aT
 			e.dropStart = e.anchorDown > 0 and e.anchorPos or stowTop.Position
-			Sfx.Play("RopeCreak", e.root, 1, 1.5)   -- the rope running out
+			e.reelSound = nil
+			if now() - aT < 3 then   -- (not for a boat that was anchored before we came near)
+				Sfx.Play("RopeCreak", e.root, 1, 1.5)   -- the rope running out
+				if cfg.Length > BIG_HULL then Sfx.Play("AnchorChain", e.root) end   -- a big hull's anchor hangs on chain
+			end
 		end
 		local t = math.max(now() - aT, 0)
 		local start = e.dropStart
@@ -640,6 +649,7 @@ local function updateAnchor(e, dt)
 	elseif e.anchorDown > 0 then
 		local to = stowTop.Position
 		local d = to - e.anchorPos
+		e.reelSound = e.reelSound or Sfx.Play(cfg.Length > BIG_HULL and "AnchorReel" or "RopeCreak", e.root, 1, 1.2) or true
 		-- reeling is faster than the boat can row away, so the anchor always catches up
 		local v = root.AssemblyLinearVelocity
 		local boatSpeed = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -648,6 +658,9 @@ local function updateAnchor(e, dt)
 			e.anchorDown = 0
 			m.Transform = CFrame.identity
 			e.anchorPos = to
+			if typeof(e.reelSound) == "Instance" then e.reelSound:Stop() end
+			e.reelSound = nil
+			Sfx.Play("Clack", e.root, 0.6, 0.8)   -- home on the bow
 		else
 			e.anchorPos += d.Unit * step
 			m.Transform = stowTop:Inverse() * (CFrame.new(e.anchorPos) * yawCF)
@@ -663,7 +676,10 @@ local function updateAnchor(e, dt)
 	local under = e.anchorPos.Y < water - 0.2
 	if under ~= e.anchorWasUnder then
 		if (e.anchorPos - stowTop.Position).Magnitude > 0.6 then
-			splashAt(Vector3.new(e.anchorPos.X, water, e.anchorPos.Z), 1.2, under and 10 or 5, false)
+			local at = Vector3.new(e.anchorPos.X, water, e.anchorPos.Z)
+			local plunge = under and now() - (boat:GetAttribute("AnchorT") or 0) < 6
+			splashAt(at, 1.2, plunge and 14 or 5, false, plunge)
+			if plunge then Sfx.Play("AnchorSplash", at, cfg.Length > BIG_HULL and 1 or 0.7) end
 		end
 		e.anchorWasUnder = under
 	end
@@ -701,6 +717,9 @@ local function updateLantern(e, dt)
 	m.Transform = CFrame.Angles(L.a, 0, 0) * CFrame.Angles(0, 0, L.b)
 end
 
+-- the sail's own sounds: call once a frame with how full it is (0..1) and the wind speed (studs/s)
+local sailSound = BoatFeel.Sail
+
 -- ================================================================ launch / recall animation (local only)
 -- the lugsail swings about the mast (SailMotor): trimmed (rowing forward) the boom sits at half the wind's angle, eased
 -- it streams straight downwind and flutters; a gybe swings it across on the same spring. The true wind, not the
@@ -709,6 +728,21 @@ end
 -- the boom's end rises and the cloth leans away from the wind (2026-12-29).
 local SAIL_MAX = BoatPhysics.SAIL_MAX
 local SAIL_LIFT, SAIL_LEAN = math.rad(8), math.rad(6)
+-- the cloth between the spars (bones in the sail mesh): a sail that draws swells out to leeward and only trembles;
+-- a slack one hangs and shakes in waves that run from the mast to the loose edge, harder in more wind
+local function updateCloth(s, fill: number, leeward: number, wind: number, dt: number)
+	s.bv += ((leeward * fill - s.belly) * 70 - s.bv * 9) * dt   -- a little springy, so a gybe snaps the belly across
+	s.belly += s.bv * dt
+	local slack = 1 - math.min(abs(s.belly), 1)
+	local gust = clamp(wind / 16, 0, 1.3)
+	s.t += dt * (3 + 7 * gust)
+	for _, c in s.cloth do
+		local round = sin(math.pi * math.min(c.u * 1.2, 1) ^ 0.8) * sin(math.pi * c.v)
+		local wave = sin(s.t - c.u * 6 + c.v * 1.7 + s.seed) + 0.4 * sin(s.t * 1.73 - c.u * 9 - c.v * 3)
+		local out = s.chord * (0.17 * s.belly * round + wave * gust * (0.006 + 0.045 * slack) * (0.4 + c.u))
+		c.b.Transform = CFrame.new(c.dir * (out - c.rest))
+	end
+end
 local function updateSail(e, dt: number, trim: number, set: number?)
 	local s = e.sail
 	if not s then return end
@@ -731,6 +765,8 @@ local function updateSail(e, dt: number, trim: number, set: number?)
 	s.av += if set then ((target - s.a) * 60 - s.av * 13) * dt else ((target - s.a) * 9 - s.av * 4) * dt
 	s.a += s.av * dt
 	s.lift = (s.lift or 0) + (fill * (1 + 0.12 * sin(os.clock() * 1.7 + s.seed)) - (s.lift or 0)) * (1 - math.exp(-dt * 3))
+	updateCloth(s, fill, if lw.X * math.cos(s.a) - lw.Z * sin(s.a) >= 0 then 1 else -1, w.Magnitude, dt)
+	sailSound(e, fill, w.Magnitude, dt)
 	s.m.Transform = CFrame.Angles(0, s.a, 0) * CFrame.Angles(-SAIL_LIFT * s.lift, 0, (s.a >= 0 and -1 or 1) * SAIL_LEAN * s.lift)
 	-- the cloth cracks when it swings fast (a gybe) and luffs now and then while eased in a fresh wind
 	local now = os.clock()
@@ -975,11 +1011,12 @@ local function updateHud(e)
 end
 
 -- ================================================================ driver physics (before the simulation)
+local leaving, leaveT = nil, 0   -- the boat we just left: ours to float until the server has taken it over
 RunService.PreSimulation:Connect(function(dt)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	-- anti-lift for our own character, every step (the server's copy lags): the deck turns solid the moment we clear it
-	if char then SwimmerGroup.Apply(char, SwimmerGroup.Want(char, SwimmerGroup.IsOn(char))) end
+	if char then SwimmerGroup.Step(char, dt) end
 	local mine
 	if hum and hum.SeatPart then
 		for _, e in entries do
@@ -987,8 +1024,23 @@ RunService.PreSimulation:Connect(function(dt)
 		end
 	end
 	if mine ~= driving then
-		if driving then stopDriving() end
-		if mine then startDriving(mine) end
+		if driving then
+			leaving, leaveT = driving, 2
+			stopDriving()
+		end
+		if mine then
+			if mine == leaving then leaving = nil end
+			startDriving(mine)
+		end
+	end
+	if leaving then
+		leaveT -= dt
+		if leaveT > 0 and leaving.root.Parent and leaving.root.ReceiveAge == 0 then   -- 0 = still simulated here
+			leaving.sim:Step(dt, 0, 0)
+		else
+			leaving.sim:Stop()
+			leaving = nil
+		end
 	end
 	if driving and not driving.root.Anchored then
 		local s = driving.seat
@@ -1287,6 +1339,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 		if dist > FX_DIST then
 			for _, r in e.ribbons do hideRibbon(r) end
+			BoatFeel.Hide(e)
 			continue
 		end
 		for _, o in e.oars do scaleDroplets(o.splashPE, sizeK) end
@@ -1328,7 +1381,7 @@ RunService.RenderStepped:Connect(function(dt)
 		updateAnchor(e, dt)
 		updateLantern(e, dt)
 		updateSail(e, dt, driving == e and e.sim.thr or e.thr, if driving == e then e.sim.sail elseif rowing then boat:GetAttribute("Sail") else nil)
-		if motor then animateMotor(e, dt) end
+		if motor then animateMotor(e, dt, driving == e) end
 		-- hull wash (foley_v1, 2026-12-07): water running along the hull, louder and a little brighter with speed,
 		-- stopped at rest; the roll-off keeps far boats quiet
 		local hv = e.root.AssemblyLinearVelocity
@@ -1388,6 +1441,7 @@ RunService.RenderStepped:Connect(function(dt)
 			continue
 		end
 
+		BoatFeel.Step(e, dt, dist, driving == e)
 		local v = root.AssemblyLinearVelocity
 		local lv = cf:VectorToObjectSpace(v)
 		local fwd = -lv.Z
@@ -1429,14 +1483,28 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 
-		-- lantern flicker
+		-- lantern flicker (each light from its own brightness, attribute Lit); out in the edge fog the flame gutters
+		-- before its reach ends (VoidZone)
 		if boat:GetAttribute("LanternOn") then
 			local lp = e.lanternLight or boat:FindFirstChild("LanternLight", true)
 			e.lanternLight = lp
 			local glow = lp and lp:FindFirstChild("Glow")
 			if glow then
 				local t = os.clock()
-				glow.Brightness = 1.2 + 0.2 * math.noise(t * 3.1, boat:GetAttribute("Owner") or 0) + 0.08 * sin(t * 17)
+				local owner = boat:GetAttribute("Owner") or 0
+				local lit = 1 + 0.17 * math.noise(t * 3.1, owner) + 0.07 * sin(t * 17)
+				local out = VoidZone.GutterK(VoidZone.Depth(e.root.Position.X, e.root.Position.Z), VoidZone.BoatReach(boat))
+				if out > 0 or e.guttering then
+					e.guttering = out > 0
+					lit *= 1 - out * (0.65 + 0.5 * math.noise(t * 7, owner + 9))
+					local flame = boat:FindFirstChild("Lantern_Flame", true)
+					if flame then flame.Transparency = math.clamp(1 - lit, 0, 0.6) * out end
+					for _, l in lp:GetChildren() do
+						if l:IsA("Light") then l.Brightness = (l:GetAttribute("Lit") or l.Brightness) * lit end
+					end
+				else
+					glow.Brightness = (glow:GetAttribute("Lit") or 1.2) * lit
+				end
 			end
 		end
 	end
