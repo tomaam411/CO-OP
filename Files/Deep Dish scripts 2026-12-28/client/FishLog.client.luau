@@ -1,7 +1,8 @@
 --!strict
 -- FishLog: the Bestiary, the fish catalogue (vault "Fishing System" → "Fish Log (catalogue)"; rebuilt 2026-11-18).
 -- A logbook icon in the top bar (order 4) and the J key. House style (UI.Window), three columns after the user's
--- reference: left the overall progress and the four depth zones with counters, plus show / sort filters; middle a
+-- reference: left the overall progress, the four depth zones or the places (shared/Waters) with counters, plus show /
+-- sort filters; middle a
 -- searchable grid of species cards (the 3D model, or a flat dark silhouette and ??? in the rarity's colour until
 -- caught); right the inspection page: the fish turning in a viewport (drag to turn, wheel to zoom) playing its own
 -- Swim clip, records, depth, the rod that reaches it, habitat, bait and mode hints, and lore (FishLore).
@@ -105,21 +106,45 @@ local function rodFor(name: string): any?
 	return nil
 end
 
-local function habitat(spec: any): string
-	local names = {}
-	for _, b in spec.Biomes or { "UltraShallow" } do
-		local info = F.Biomes[b] or Waters.ById[b]
-		if info and not table.find(names, info.Label) then table.insert(names, info.Label) end
+-- the places in the list's order: every biome followed by the named waters inside it
+type Place = { Id: string, Label: string, Water: boolean? }
+local PLACES: { Place } = {}
+for _, id in { "UltraShallow", "Shallow", "MidShallow", "Deep", "MidDeep", "UltraDeep", "SuperUltraDeep", "Gloamfen" } do
+	table.insert(PLACES, { Id = id, Label = F.Biomes[id].Label })
+	for _, w in Waters.List do
+		if w.Biome == id then table.insert(PLACES, { Id = w.Id, Label = w.Label, Water = true }) end
 	end
-	local s = table.concat(names, ", ")
-	if spec.Night then s ..= ", only at night" end
+end
+-- where a species lives: its biomes and waters, plus the waters where it is more common than around them
+local livesIn: { [string]: { [string]: boolean } } = {}
+local placeTotal: { [string]: number } = {}
+for _, name in species do
+	local set = {}
+	for _, b in CFG.Species[name].Biomes or { "UltraShallow" } do set[b] = true end
+	for _, w in Waters.List do if w.More[name] then set[w.Id] = true end end
+	livesIn[name] = set
+	local some = false
+	for _, p in PLACES do
+		if set[p.Id] then placeTotal[p.Id], some = (placeTotal[p.Id] or 0) + 1, true end
+	end
+	if not some then warn("FishLog: no place for " .. name) end
+end
+local function placesText(name: string): string
+	local names = {}
+	for _, p in PLACES do if livesIn[name][p.Id] then table.insert(names, p.Label) end end
+	return #names > 0 and table.concat(names, ", ") or "Unknown"
+end
+-- when it bites, if not always
+local function conditions(spec: any): string
+	local when = {}
+	if spec.Night then table.insert(when, "at night") end
 	if spec.Weather and spec.Weather.Only then
 		local w = {}
 		for k, v in spec.Weather do if k ~= "Only" and v then table.insert(w, k) end end
 		table.sort(w)
-		s ..= ", only in " .. table.concat(w, " or ")
+		table.insert(when, "in " .. table.concat(w, " or "))
 	end
-	return s
+	return #when > 0 and "Only " .. table.concat(when, ", ") .. ". " or ""
 end
 
 local function lengthText(studs: number?): string
@@ -133,7 +158,7 @@ local log: { [string]: any } = {}
 local dex: { [string]: { [string]: { T: number, K: number } } } = {}   -- (2026-12-10) GetFishDex: index cells
 local records: any = nil                                               -- and personal records
 local saving = true
-local filter = { zone = "All", status = "All", sort = "Rarity", search = "" }
+local filter = { zone = "All", place = "All", status = "All", sort = "Rarity", search = "" }
 local selected: string? = nil
 
 -- ================================================================ window
@@ -210,6 +235,7 @@ local function faceButton(parent: Instance, props: { [string]: any }, picked: Co
 	local face = new("Frame", b, { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.raised })
 	new("UICorner", face, { CornerRadius = UDim.new(0, 6) })
+	UI.Card(face)
 	local over = false
 	local function draw()
 		face.BackgroundColor3 = b:GetAttribute("Selected") and picked or (over and C.raised:Lerp(C.cream, 0.08) or C.raised)
@@ -231,14 +257,53 @@ local zoneTabs: { [string]: ZoneTab } = {}
 local refresh: (boolean?) -> ()
 local zoneList = { { Id = "All", Label = "All waters" } }
 for _, z in F.DepthZones do table.insert(zoneList, z) end
+-- two lists in one spot, Depth or Places; choosing one drops the other's filter
+local LIST_Y = PHONE and 88 or 76
+local function sideList(name: string): ScrollingFrame   -- (2 px of room, or the rows' borders are cut off)
+	return new("ScrollingFrame", left, { Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(-2, LIST_Y - 2), Size = UDim2.fromOffset(LEFT_W + 10, 268),
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 3, ScrollBarImageColor3 = C.mute })
+end
+local depthList, placeList = sideList("Depths"), sideList("Places")
+placeList.Visible = false
+local modeChips: { [string]: TextButton } = {}
+for i, n in { "Depth", "Places" } do
+	local b = UI.DarkButton(left, n)
+	b.Name, b.TextSize = "List" .. n, 15
+	b.Position, b.Size = UDim2.fromOffset((i - 1) * (LEFT_W / 2 + 2), 40), UDim2.fromOffset(LEFT_W / 2 - 2, PHONE and 40 or 30)
+	b.Activated:Connect(function()
+		filter.zone, filter.place = "All", "All"
+		depthList.Visible, placeList.Visible = n == "Depth", n == "Places"
+		refresh(true)
+	end)
+	modeChips[n] = b
+end
+type PlaceTab = { button: TextButton, name: TextLabel, count: TextLabel }
+local placeTabs: { [string]: PlaceTab } = {}
+local placeRows: { Place } = { { Id = "All", Label = "All waters" } }
+table.move(PLACES, 1, #PLACES, 2, placeRows)
+local PLACE_H = PHONE and 42 or 30
+for i, p in placeRows do
+	local inset = p.Water and 12 or 0   -- a named water sits under the biome it lies in
+	local b, face = faceButton(placeList, { Name = p.Id, Position = UDim2.fromOffset(2 + inset, 2 + (i - 1) * (PLACE_H + 4)), Size = UDim2.fromOffset(LEFT_W - inset, PLACE_H) }, C.cream)
+	placeTabs[p.Id] = {
+		button = b,
+		name = UI.Label(face, p.Label, 16, C.cream, UI.Font.Label, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -56, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd }),
+		count = UI.Label(face, "", 15, C.soft, UI.Font.Body, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 48, 1, 0), TextXAlignment = RIGHT }),
+	}
+	b.Activated:Connect(function()
+		filter.place = p.Id
+		refresh(true)
+	end)
+end
 for i, z in zoneList do
-	local b, face = faceButton(left, { Name = z.Id, Position = UDim2.fromOffset(0, 44 + (i - 1) * 60), Size = UDim2.fromOffset(LEFT_W, 54) }, C.cream)
+	local b, face = faceButton(depthList, { Name = z.Id, Position = UDim2.fromOffset(2, 2 + (i - 1) * 53), Size = UDim2.fromOffset(LEFT_W, 48) }, C.cream)
 	-- (a phone: the name gets the width, the count goes under it)
-	local label = UI.Label(face, z.Label:sub(1, 1) .. z.Label:sub(2):lower(), 17, C.cream, UI.Font.Label, { Position = UDim2.fromOffset(12, PHONE and 5 or 9),
+	local label = UI.Label(face, z.Label:sub(1, 1) .. z.Label:sub(2):lower(), 17, C.cream, UI.Font.Label, { Position = UDim2.fromOffset(12, PHONE and 2 or 7),
 		Size = UDim2.new(1, PHONE and -18 or -66, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd })
 	local count = UI.Label(face, "", 16, C.soft, UI.Font.Body, { AnchorPoint = Vector2.new(PHONE and 0 or 1, 0),
-		Position = PHONE and UDim2.fromOffset(12, 23) or UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(56, 18), TextXAlignment = PHONE and Enum.TextXAlignment.Left or RIGHT })
-	local track = new("Frame", face, { BackgroundColor3 = C.well, Position = UDim2.new(0, 12, 1, -13), Size = UDim2.new(1, -24, 0, 4) })
+		Position = PHONE and UDim2.fromOffset(12, 18) or UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(56, 18), TextXAlignment = PHONE and Enum.TextXAlignment.Left or RIGHT })
+	local track = new("Frame", face, { BackgroundColor3 = C.well, Position = UDim2.new(0, 12, 1, PHONE and -9 or -12), Size = UDim2.new(1, -24, 0, 4) })
 	local fill = new("Frame", track, { BackgroundColor3 = C.soft, Size = UDim2.fromScale(0, 1) })
 	b.Activated:Connect(function()
 		filter.zone = z.Id
@@ -265,8 +330,8 @@ local function chips(y: number, names: { string }, perRow: number, key: string):
 	end
 	return out
 end
-local statusChips = chips(352, { "All", "Caught", "Missing" }, 3, "status")
-local sortChips = chips(PHONE and 352 + 2 * 44 + 8 or 392, { "Rarity", "Name", "Size", "Record" }, 2, "sort")
+local statusChips = chips(PHONE and 366 or 352, { "All", "Caught", "Missing" }, 3, "status")
+local sortChips = chips(PHONE and 366 + 2 * 44 + 8 or 392, { "Rarity", "Name", "Size", "Record" }, 2, "sort")
 
 -- ---------------------------------------------------------------- middle: search + grid
 local mid = new("Frame", body, { Name = "Grid", BackgroundTransparency = 1, Position = UDim2.fromOffset(MID_X, 0), Size = UDim2.new(0, MID_W, 1, 0) })
@@ -395,6 +460,7 @@ local DET_PAD = 8   -- (the right edge clear of the scroll bar)
 local det = new("Frame", detScroll, { Name = "Page", BackgroundTransparency = 1, Size = UDim2.new(1, -DET_PAD, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 local stage = new("Frame", det, { Name = "Stage", BackgroundColor3 = C.raised, Size = UDim2.new(1, 0, 0, 156) })
 new("UICorner", stage, { CornerRadius = UDim.new(0, 6) })
+UI.Card(stage)
 local vp = new("ViewportFrame", stage, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 local wm = new("WorldModel", vp)
 local vpCam = Instance.new("Camera")
@@ -420,6 +486,9 @@ for i, label in LINES do
 			TextTruncate = Enum.TextTruncate.AtEnd }),
 	}
 end
+local dPlaceHead = UI.Label(det, "Found in", 16, C.soft, UI.Font.Body, { Size = UDim2.new(0.25, 0, 0, LINE_H) })
+local dPlaces = UI.Label(det, "", 17, C.cream, UI.Font.Label, { Size = UDim2.new(0.75, 0, 0, 100), TextWrapped = true, TextXAlignment = RIGHT,
+	TextYAlignment = Enum.TextYAlignment.Top })
 local dHab = UI.Label(det, "", 16, C.soft, UI.Font.Body, { Size = UDim2.new(1, 0, 0, 56), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 local dLore = UI.Label(det, "", 18, C.cream, UI.Font.Body, { Size = UDim2.new(1, 0, 0, 100), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 
@@ -610,9 +679,12 @@ local function showDetail(name: string)
 			y += LINE_H
 		end
 	end
+	dPlaces.Text = placesText(name)
+	dPlaceHead.Position, dPlaces.Position = UDim2.fromOffset(0, y), UDim2.new(0.25, 0, 0, y + 3)
+	y += math.max(dPlaces.TextBounds.Y + 6, LINE_H)
 	local likes = F.Profile(spec).Bait or {}   -- the bait kind it likes best (Worm or Fish; baits in GearConfig use these)
 	local favourite = (likes.Fish or 0) > (likes.Worm or 0) and "Fish bait" or "Worm bait"
-	dHab.Text = string.format("%s. %s on a %s.", habitat(spec), favourite, shallowMode and "bobber" or "sinker")
+	dHab.Text = string.format("%s%s on a %s.", conditions(spec), favourite, shallowMode and "bobber" or "sinker")
 	dHab.Position = UDim2.fromOffset(0, y + 8)
 	dLore.Text = known and (Lore[name] or "") or ""
 	dLore.Position = UDim2.fromOffset(0, y + 8 + math.max(dHab.TextBounds.Y, 18) + 10)   -- right under the habitat line
@@ -636,7 +708,7 @@ local function sorted(): { string }
 	local out = {}
 	for _, name in species do
 		local known = log[name] ~= nil
-		if (filter.zone == "All" or zoneOf[name] == filter.zone)
+		if (filter.zone == "All" or zoneOf[name] == filter.zone) and (filter.place == "All" or livesIn[name][filter.place])
 			and (filter.status == "All" or (filter.status == "Caught") == known)
 			-- searching only finds what you have logged: an unknown name must not leak through the search
 			and (q == "" or (known and string.find(string.lower(F.DisplayName(name)), q, 1, true) ~= nil)) then
@@ -670,11 +742,12 @@ function refresh(toTop: boolean?)
 		for _, name in species do buildCard(name) end
 	end
 	-- counters
-	local found, zoneFound = 0, {}
+	local found, zoneFound, placeFound = 0, {}, {}
 	for _, name in species do
 		if log[name] then
 			found += 1
 			zoneFound[zoneOf[name]] = (zoneFound[zoneOf[name]] or 0) + 1
+			for id in livesIn[name] do placeFound[id] = (placeFound[id] or 0) + 1 end
 		end
 	end
 	setTotal(found / #species, string.format("%d%%", math.floor(found / #species * 100 + 0.5)))
@@ -696,6 +769,16 @@ function refresh(toTop: boolean?)
 		t.track.BackgroundColor3 = on and C.parchment2 or C.well
 		t.fill.BackgroundColor3 = t.count.TextColor3
 	end
+	for id, t in placeTabs do
+		local total = id == "All" and #species or (placeTotal[id] or 0)
+		local n = id == "All" and found or (placeFound[id] or 0)
+		local on, complete = filter.place == id, total > 0 and n >= total
+		t.count.Text = string.format("%d/%d", n, total)
+		t.button:SetAttribute("Selected", on)
+		t.name.TextColor3 = on and C.ink or C.cream
+		t.count.TextColor3 = if complete then (on and C.good or C.leaf) else (on and C.inkSoft or C.soft)
+	end
+	for n, b in modeChips do b:SetAttribute("Selected", (n == "Places") == placeList.Visible) end
 	for n, b in statusChips do b:SetAttribute("Selected", filter.status == n) end
 	for n, b in sortChips do b:SetAttribute("Selected", filter.sort == n) end
 	-- cards

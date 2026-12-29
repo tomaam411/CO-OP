@@ -40,7 +40,6 @@ local CARD_H = BODY_H - FOOT
 local GEAR_W = PHONE and math.floor((ROWS_W - 12 - GAP) / 2) or PANEL_W - 12
 local GEAR_H = PHONE and 178 or 186
 local RED = Color3.fromRGB(232, 143, 120)              -- buoy lightened, to read as text on a card
-local GLASS = 0.12                                     -- cards slightly see-through (the user, 2026-12-04 c)
 local function commas(n: number): string
 	local s = tostring(math.floor(n))
 	return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -209,6 +208,7 @@ for i, cat in CATEGORIES do
 	local face = new("Frame", b, { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.raised })
 	new("UICorner", face, { CornerRadius = UDim.new(0, 6) })
+	UI.Card(face)
 	UI.Hover(b, nil, face)
 	-- a phone: the picture alone (the window's title names the page); desktop: the picture over its name
 	local label = UI.Label(face, cat, 16, C.soft, UI.Font.Label, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8),
@@ -244,8 +244,9 @@ local function card(parent: Instance, id: string, order: number, w: number, h: n
 	local b = new("TextButton", parent, { Name = id, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, LayoutOrder = order,
 		Size = UDim2.fromOffset(w, h) })
 	local face = new("Frame", b, { Name = "Holder", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.raised, BackgroundTransparency = GLASS, ClipsDescendants = true })
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.raised, ClipsDescendants = true })
 	new("UICorner", face, { CornerRadius = UDim.new(0, 6) })
+	UI.Card(face)
 	local strip = new("Frame", face, { Name = "Strip", BackgroundColor3 = C.cream, Size = UDim2.new(1, 0, 0, stripH), Visible = false })
 	new("UICorner", strip, { CornerRadius = UDim.new(0, 6) })
 	new("Frame", strip, { Name = "Square", BackgroundColor3 = C.cream, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),

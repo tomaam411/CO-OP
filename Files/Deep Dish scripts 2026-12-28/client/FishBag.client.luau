@@ -378,7 +378,7 @@ local function sync(cache: { [Tool]: TextButton }, parent: Instance, shown: { [T
 		local line = b:FindFirstChild("Held")
 		if line and line:IsA("UIStroke") then
 			local mine = t == inHand
-			line.Color, line.Transparency, line.Thickness = mine and C.cream or C.rim, mine and 0 or UI.EDGE, mine and 2 or 1
+			line.Color, line.Transparency, line.Thickness = mine and C.cream or C.trim, mine and 0 or UI.EDGE, mine and 2 or 1
 		end
 	end
 end

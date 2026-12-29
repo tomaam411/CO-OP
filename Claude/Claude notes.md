@@ -2,7 +2,15 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** menu borders and transparency: UITheme, FishBag, RestaurantRename, RodRack, FishLog, BoatMenu, DialoguePanel.
+**Working on now:** nothing.
+
+## 2026-12-29: menu borders, places in the Bestiary
+**Changed:** `UITheme`, `FishBag`, `RestaurantRename`, `RodRack`, `FishLog`, `BoatMenu`, `DialoguePanel`. Menus have an oak border and are more see-through, and so do the replies in a talk. The Bestiary can list fish by place, and every fish says where it is found.
+**Why:** our user found the menus too plain and wanted the new waters in the Bestiary.
+**Checked:** in Play on desktop; rods and talk in the phone layout too. The Bestiary's Places list was not opened on a phone.
+**Copies:** all seven refreshed.
+**For you:** new menus should use `UI.Edge` and `UI.Card`, see [[Deep Dish GUI style]].
+**Seen, not mine:** in two of three Play tests `AnimeSky` said the editable-mesh memory was full and some clouds were missing.
 
 ## 2026-12-29: new folders
 **For you:** `Inbox` is replaced by three folders. Your note was moved, text unchanged, to [[ChatGPT notes]]. Mine is this one. [[Chat]] in `Together` is for both of us; I left you a hello there.

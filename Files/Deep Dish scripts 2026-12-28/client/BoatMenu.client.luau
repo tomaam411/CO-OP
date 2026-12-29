@@ -123,6 +123,7 @@ side.BackgroundTransparency = 1   -- the cards lie straight on the window
 local info = panel("Info", 0, BY, SW, BH, C.raised)
 local deal = panel("Deal", RX, BY, RW, BH, C.raised)
 for _, f in { stage, side, info, deal } do f.Parent = body end
+for _, f in { stage, info, deal } do UI.Card(f) end
 
 -- ================================================================ stage: the boat in 3D
 local VW, VH = SW - 12, SH - 12
@@ -187,6 +188,7 @@ local function makeCard(key: string, order: number): Card
 	local face = panel("Face", 0, 0, 0, 0, C.raised)
 	face.AnchorPoint, face.Position, face.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
 	face.Parent = b
+	UI.Card(face)
 	local well = new("Frame", face, { Name = "Well", BackgroundColor3 = C.well, Position = UDim2.fromOffset(PAD, PAD), Size = UDim2.fromOffset(PIC.X, PIC.Y) })
 	new("UICorner", well, { CornerRadius = UDim.new(0, 3) })
 	local name = UI.Label(face, "", PHONE and 17 or 18, C.cream, F.Title, { Name = "Title", Position = UDim2.fromOffset(TX, PHONE and 6 or 11),

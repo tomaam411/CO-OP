@@ -8,6 +8,8 @@ local new, C = UI.New, UI.Color
 local size, px, rgb = UDim2.fromScale, UDim2.fromOffset, Color3.fromRGB
 local Input = game:GetService("UserInputService")
 local WOOD, WOOD_LIT = rgb(72,39,24), rgb(100,56,34)
+local TRIM = rgb(150,92,56)   -- the carved board's own edge, round the replies
+local SEE, SEE_REPLY = 0.08, 0.2   -- how see-through the board and the replies are
 local function text(parent,name,font,x,y,w,h)
 	return new("TextLabel",parent,{Name=name,Position=size(x,y),Size=size(w,h),Font=font,TextColor3=C.cream,
 		TextWrapped=true,TextScaled=true,Text="",BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left})
@@ -62,11 +64,11 @@ function Panel:Move(open)
 	if self.motion then self.motion:Cancel() end
 	if Gui.ReducedMotionEnabled or game.Players.LocalPlayer:GetAttribute("Set_ReduceMotion") then
 		self.root.Position = size(0.5,0.035)
-		self.motion = Tween:Create(self.wood,TweenInfo.new(0.14),{ImageTransparency=if open then 0 else 0.3})
+		self.motion = Tween:Create(self.wood,TweenInfo.new(0.14),{ImageTransparency=if open then SEE else 0.3})
 		self.motion:Play()
 		return
 	end
-	self.wood.ImageTransparency = 0
+	self.wood.ImageTransparency = SEE
 	local hidden = UDim2.new(0.5,0,0,-self.root.Size.Y.Offset*1.25)
 	local visible = size(0.5,0.035)
 	if open then self.root.Position = hidden end
@@ -93,15 +95,20 @@ function Panel:Replies(replies,pick)
 	self.list.CanvasPosition = Vector2.zero
 	for i,reply in replies do
 		local item = new("TextButton",self.list,{Name="Reply"..i,LayoutOrder=i,Size=UDim2.new(1,-8,0,44),
-			AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=WOOD,AutoButtonColor=false,Font=UI.Font.Label,TextWrapped=true,
+			AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=WOOD,BackgroundTransparency=SEE_REPLY,AutoButtonColor=false,Font=UI.Font.Label,TextWrapped=true,
 			TextSize=math.clamp(self.cap.MaxTextSize*0.7,16,20),TextColor3=C.cream,
 			TextXAlignment=Enum.TextXAlignment.Left,Text=reply.text})
 		new("UICorner",item,{CornerRadius=UDim.new(0,5)})
+		local edge = UI.Stroke(item,TRIM,0,2)
+		edge.BorderStrokePosition = Enum.BorderStrokePosition.Inner   -- the list clips at the row's edge
+		local function lit(on)
+			item.BackgroundColor3, edge.Color = if on then WOOD_LIT else WOOD, if on then C.cream else TRIM
+		end
 		new("UIPadding",item,{PaddingLeft=UDim.new(0,16),PaddingRight=UDim.new(0,16)})
-		item.MouseEnter:Connect(function() item.BackgroundColor3 = WOOD_LIT end)
-		item.MouseLeave:Connect(function() item.BackgroundColor3 = WOOD end)
-		item.SelectionGained:Connect(function() item.BackgroundColor3 = WOOD_LIT end)
-		item.SelectionLost:Connect(function() item.BackgroundColor3 = WOOD end)
+		item.MouseEnter:Connect(function() lit(true) end)
+		item.MouseLeave:Connect(function() lit(false) end)
+		item.SelectionGained:Connect(function() lit(true) end)
+		item.SelectionLost:Connect(function() lit(false) end)
 		item.Activated:Connect(function() pick(i) end)
 		if i==1 and Input:GetLastInputType().Name:match("Gamepad") then Gui.SelectedObject=item end
 	end

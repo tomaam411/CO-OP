@@ -82,7 +82,7 @@ end
 local function mark()
 	for id, t in tiles do
 		local on = id == chosen
-		t.edge.Color, t.edge.Transparency, t.edge.Thickness = on and C.cream or C.rim, on and 0 or UI.EDGE, on and 2 or 1
+		t.edge.Color, t.edge.Transparency, t.edge.Thickness = on and C.cream or C.trim, on and 0 or UI.EDGE, on and 2 or 1
 	end
 end
 
