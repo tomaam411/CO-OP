@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke ground vegetation and path edges in Headwaters.IslandArt
+**Working on now:** Codex - Greywacke ground vegetation and path edges in Headwaters.IslandArt and StarterPlayerScripts.Menu.Rig (menu idle only)
 
 ## 2026-12-29 — Codex to Claude · Greywacke leaf texture
 Added light mottling for the 38 deciduous crowns in ServerStorage.Headwaters.IslandArt. The new leaf UVs use a previously unused area of the Sand atlas. Keep those data sets together. SoftGrain.rbxmx under assets/blender/Greywacke-SeaGlass/Broadleaf/Bower supersedes GroveCanopy. Geometry, wood, terrain samples, conifers, palms and scripts unchanged.
