@@ -217,17 +217,23 @@ M.Keepers = {
 					.. (r.Lost and (" The " .. r.Lost .. " didn't survive it.") or "") }
 			end, Choices = appraiseChoices(askAgain, { Ask = "That'll do.", Do = "Close" }) },
 			Mutated = { Say = function(c)
-				return { "A " .. c.Held.Name .. "? That " .. c.Held.Mut .. " rarely survives the scale.", "I weigh it again, colour and all. Still want it?" }
+				return { a(c.Held.Name) .. "? That " .. c.Held.Mut .. " rarely survives the scale.", "I weigh it again, colour and all. Still want it?" }
 			end, Choices = {
 				{ If = function(c) return c.Held ~= nil and c.Held.Mut ~= nil end,
 					Ask = function(c) return "Weigh it anyway. [" .. c.Fmt(c.Held.Price) .. " coins]" end, Do = "AppraiseHeld" },
 				{ Ask = "No. I'll keep it as it is.", Go = "Menu" },
 			} },
+			Worth = { Say = function(c)
+				if not c.Held then return { "Which one? You've put it away." } end
+				return { a(c.Held.Name) .. "? " .. c.Fmt(c.Held.Value) .. " coins, as it lies there.",
+					c.Held.Mut and "Most of that is the " .. c.Held.Mut .. ". I'd leave it off the scale." or "The scale might say more. It might say less." }
+			end, Choices = appraiseChoices(askAppraise, { Ask = "Good to know.", Go = "Menu" }) },
 			Broke = { Say = function(c)
 				return { "Weighing that one costs " .. c.Fmt(c.Held.Price) .. " coins. Your purse says " .. c.Fmt(c.Coins) .. "." }
 			end, Choices = { { Ask = "I'll come back.", Go = "Menu" } } },
 		},
 		Topics = {
+			{ If = holding, Ask = "How much is this fish worth?", Go = "Worth" },
 			{ Ask = "How does appraising work?", Say = { "I weigh it again against the day you caught it. It may come off the scale bigger. Or smaller.",
 				"Then I look for colour. Most days I find none. Some days I find something you'll want to keep." }, Choices = {
 				{ Ask = "Couldn't you just be wrong?", Say = { "I've been wrong twice. Both times the fish was lying." } },

@@ -414,7 +414,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	-- the heavy fog round the map (VoidZone): the air thickens to smoke grey as the player's body nears and crosses the
 	-- edge (the body, not the camera: it is the body that is taken across)
 	local at = bodyRoot and bodyRoot.Position or pos
-	local storm = VoidZone.FogK(VoidZone.Depth(at.X, at.Z)) * hk
+	local storm = math.max(VoidZone.FogK(VoidZone.Depth(at.X, at.Z)), VoidZone.MistK(weather:GetAttribute("Fog") :: number?)) * hk
 	if storm > 0 then
 		local sw, fogCol = VoidZone.Thick, VoidZone.FogColor(sky.daylight)
 		atm.Density, atm.Haze, atm.Offset = lerp(atm.Density, sw.Density, storm), lerp(atm.Haze, sw.Haze, storm), lerp(atm.Offset, sw.Offset, storm)

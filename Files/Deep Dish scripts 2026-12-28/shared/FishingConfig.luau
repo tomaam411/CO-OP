@@ -425,7 +425,7 @@ function M.SolarLuck(solar: any, clock: number, dawn: number, dusk: number, stat
 	if clock < dawn or clock >= dusk then return 1 end
 	local height = if clock <= 12 then (clock - dawn) / (12 - dawn) else (dusk - clock) / (dusk - 12)
 	local bonus = solar.Horizon + (solar.Noon - solar.Horizon) * math.sin(height * math.pi / 2)
-	return 1 + bonus * (if state == "Sunny" or state == "Windy" then 1 else solar.Cloud)
+	return 1 + bonus * (if state == "Sunny" or state == "Calm" or state == "Windy" then 1 else solar.Cloud)
 end
 
 -- self-check: the tiers keep their promises, and every passive / effect key is one the server knows

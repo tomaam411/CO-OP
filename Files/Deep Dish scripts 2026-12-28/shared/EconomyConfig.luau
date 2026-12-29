@@ -198,7 +198,7 @@ end
 M.Places = {   -- discoverable regions (Biomes ids) in the order a player meets them, with their names
 	{ Id = "UltraShallow", Name = "the Lagoon" }, { Id = "Shallow", Name = "the Shallows" }, { Id = "MidShallow", Name = "the Mid Shallows" },
 	{ Id = "Deep", Name = "the Deep" }, { Id = "MidDeep", Name = "the Mid Deep" }, { Id = "UltraDeep", Name = "the Ultra Deep" },
-	{ Id = "SuperUltraDeep", Name = "the Trench" },
+	{ Id = "SuperUltraDeep", Name = "the Trench" }, { Id = "Gloamfen", Name = "the Gloamfen Cave" },
 }
 -- The above-water islands (World.Islands.<Id>, vault "Islands & Merchants"): found by sailing within Radius of the
 -- centre. Small rewards: one-time faucets already outweigh the sinks.
@@ -407,14 +407,14 @@ M.Boats = {
 }
 
 -- ================================================================ weather states that count as "rain or storm" (QuestConfig goals)
-M.StormStates = { Rain = true, Thunder = true, UltraStorm = true }
+M.StormStates = { Drizzle = true, Rain = true, Thunder = true, UltraStorm = true }
 
 -- ================================================================ one-time rewards
 -- Discoveries: first time in a region (server checks positions every 2 s). XP only.
 for id, r in {
 	UltraShallow = { XP = 0 },   -- where everyone starts
 	Shallow = { XP = 150 }, MidShallow = { XP = 250 }, Deep = { XP = 600 },
-	MidDeep = { XP = 1200 }, UltraDeep = { XP = 2500 }, SuperUltraDeep = { XP = 5000 },
+	MidDeep = { XP = 1200 }, UltraDeep = { XP = 2500 }, SuperUltraDeep = { XP = 5000 }, Gloamfen = { XP = 500 },
 } do M.Discoveries[id] = r end   -- the islands' rewards are already in (M.Islands)
 -- Bestiary milestones: species logged (any zone), and every species of a depth zone logged (a whole Bestiary section)
 M.SpeciesMilestones = { { 5, 150, 200 }, { 10, 400, 500 }, { 20, 1500, 1500 }, { 30, 4000, 3500 }, { 40, 9000, 7000 },

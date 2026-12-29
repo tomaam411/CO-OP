@@ -228,6 +228,7 @@ veil.Parent = gui
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local SEEN = 0.8
+local MIST_SHUT = 0.65       -- how far the shroud closes in misty weather
 local function tintSky(k: number, c: Color3)
 	k = math.floor(k * 100 + 0.5) / 100
 	if Lighting:GetAttribute("FogTint") ~= k then Lighting:SetAttribute("FogTint", k) end
@@ -254,18 +255,20 @@ RunService.RenderStepped:Connect(function(dt: number)
 	lastBody = bp
 
 	-- the mist takes the colour of the low sky, and of the fog near the edge
-	local tint = VoidZone.TintK(depth)
+	-- misty weather is the same fog, thinner, so the sea round the boat stays readable
+	local misty = VoidZone.MistK(weather:GetAttribute("Fog") :: number?) * (1 - Dawn.weight)
+	local tint = math.max(VoidZone.TintK(depth), misty)
+	local shut = math.max(VoidZone.ShroudK(depth), MIST_SHUT * misty)
 	local m = Palette.At(Lighting.ClockTime, gloom)
 	local low = m.hor:Lerp(m.veil, 0.25 * daylight)
 	if mist then
 		-- gone once the shroud is closed: it would be drawn over it
-		mist.Transparency = hidden and 1 or 1 - 0.88 * (1 - Dawn.weight) * (1 - smooth(0.5, 1, VoidZone.ShroudK(depth)))
+		mist.Transparency = hidden and 1 or 1 - 0.88 * (1 - Dawn.weight) * (1 - smooth(0.5, 1, shut))
 		mist.CFrame = CFrame.new(cp.X, Ocean.WATER_LEVEL, cp.Z) * CFrame.new(MIST_AT)
 		mist.Color = Palette.NeonIn(low:Lerp(fogCol, math.max(tint, 0.6 * smooth(-600, -60, depth))))
 	end
 
 	-- the bank
-	local shut = VoidZone.ShroudK(depth)
 	local open = (hidden and 0 or 1 - smooth(0.55, 1, shut)) * (1 - Dawn.weight)
 	for _, s in pieces do
 		local dist = Vector2.new(math.max(math.abs((s.pos - cp):Dot(Vector3.yAxis:Cross(s.out))) - PIECE / 2, 0), (s.pos - cp):Dot(s.out)).Magnitude

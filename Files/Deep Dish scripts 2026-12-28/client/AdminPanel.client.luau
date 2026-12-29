@@ -577,7 +577,7 @@ end
 do
 	local page = pages.Weather
 	local now = text(page, "", 17, C.soft, 0, 0, 686)
-	local STATES = { "Sunny", "Cloudy", "Windy", "Overcast", "Rain", "Thunder", "UltraStorm" }
+	local STATES = { "Sunny", "Calm", "Cloudy", "Mist", "Windy", "Gale", "Overcast", "Drizzle", "Rain", "Thunder", "UltraStorm" }
 	local stateButtons = {}
 	for i, s in STATES do
 		local row, col = (i - 1) // 4, (i - 1) % 4
@@ -585,14 +585,14 @@ do
 		b.Activated:Connect(function() call("Weather", s) end)
 		stateButtons[s] = b
 	end
-	button(page, "Spawn tornado", 0, 124, 224).Activated:Connect(function() call("Storm", "Tornado") end)
-	button(page, "Spawn hurricane", 232, 124, 224).Activated:Connect(function() call("Storm", "Hurricane") end)
-	button(page, "Remove storm", 464, 124, 222).Activated:Connect(function() call("Storm", "Remove") end)
+	button(page, "Spawn tornado", 0, 162, 224).Activated:Connect(function() call("Storm", "Tornado") end)
+	button(page, "Spawn hurricane", 232, 162, 224).Activated:Connect(function() call("Storm", "Hurricane") end)
+	button(page, "Remove storm", 464, 162, 222).Activated:Connect(function() call("Storm", "Remove") end)
 	for i, t in { { "Dawn", 6 }, { "Noon", 12 }, { "Sunset", 17.8 }, { "Midnight", 0 } } do
-		button(page, t[1], (i - 1) * 172, 178, 164).Activated:Connect(function() call("Time", t[2]) end)
+		button(page, t[1], (i - 1) * 172, 216, 164).Activated:Connect(function() call("Time", t[2]) end)
 	end
-	local clockBtn = button(page, "", 0, 232, 336)
-	local wxBtn = button(page, "", 344, 232, 342)
+	local clockBtn = button(page, "", 0, 270, 336)
+	local wxBtn = button(page, "", 344, 270, 342)
 	clockBtn.Activated:Connect(function() call("HoldClock", not Lighting:GetAttribute("HoldClock")) end)
 	wxBtn.Activated:Connect(function() call("HoldWeather", not Weather:GetAttribute("HoldWeather")) end)
 

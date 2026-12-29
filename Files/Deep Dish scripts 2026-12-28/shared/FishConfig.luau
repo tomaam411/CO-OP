@@ -7,7 +7,7 @@
 --               podle počasí. Tiers 2026-11-17 by rule: old Common with spawn Weight < 22 -> Uncommon; old Rare with
 --               Weight <= 6 or weather-only -> Epic; old Exotic -> Mythical, the apex biters (Damage >= 40) -> Unique.
 --   Weather     {Thunder = 4, Rain = 2} extra násobek šance v daném počasí; {..., Only = true} = druh se objeví JEN v uvedeném
---               počasí (názvy stavů z WeatherConfig: Sunny Cloudy Windy Overcast Rain Thunder UltraStorm)
+--               počasí (názvy stavů z WeatherConfig: Sunny Calm Cloudy Mist Windy Gale Overcast Drizzle Rain Thunder UltraStorm)
 --   Night       true = jen v noci
 --   Fear        násobek poloměru strachu (1 = běžná ryba, 1.5 = plachá, 0.5 = odvážná, 0 = nikdy neuteče = pasivní/útočník)
 --   Biomes      ve kterých biomech druh žije (shared/Biomes.luau), výchozí {"UltraShallow"}; pojmenované vody viz shared/Waters
@@ -43,7 +43,7 @@ local M = {
 			Puff = { Radius = 11, Time = 5, Damage = 3 } },   -- neutika, nafoukne se   -- skoro se nebojí
 		Parrotfish   = { Name = "Papouščí ryba",       Weight = 22, SchoolSize = {4, 7},  Speed = 4.4, Depth = {-30, -9},  Rarity = "Common", Fear = 1.4 },    -- plachá, hejna
 		FlyingFish   = { Name = "Létající ryba",       Weight = 14, SchoolSize = {5, 9},  Speed = 6.0, Depth = {-7, -1.8}, Rarity = "Epic",   Fear = 2.2,
-			Weather = { Sunny = 2, Windy = 4, Only = true } },                                                         -- jen za jasna a větru, hodně plachá
+			Weather = { Sunny = 2, Windy = 4, Gale = 4, Only = true } },                                                         -- jen za jasna a větru, hodně plachá
 		-- ===== útočníci na útesu
 		Barracuda    = { Name = "Barakuda",            Weight = 8,  SchoolSize = {2, 4},  Speed = 5.2, Depth = {-70, -10}, Rarity = "Rare",   Fear = 0, Sizes = SIZES_MID,
 			Biomes = {"UltraShallow", "Shallow", "MidShallow"},   -- 2026-11-17: open water too, rare in the starter reef (Starter)
@@ -51,7 +51,7 @@ local M = {
 			Aggressive = { Damage = 8, AggroRadius = 22, GiveUpRadius = 45, ChaseSpeed = 11, Cooldown = 1.8 } },
 		MorayEel     = { Name = "Muréna",              Weight = 10, SchoolSize = {1, 1},  Speed = 2.2, Depth = {-65, -14}, Rarity = "Epic",   Fear = 0, Sizes = SIZES_MID,
 			Biomes = {"UltraShallow", "Shallow"},
-			Weather = { Overcast = 3, Rain = 2, Only = true },
+			Weather = { Overcast = 3, Drizzle = 2, Mist = 3, Rain = 2, Only = true },
 			Aggressive = { Damage = 12, AggroRadius = 8, GiveUpRadius = 18, ChaseSpeed = 9, BiteRange = 4, Windup = 0.25, Cooldown = 2.5 } },   -- číhá, kousne jen zblízka
 		ReefShark    = { Name = "Útesový žralok",      Weight = 3,  SchoolSize = {1, 1},  Speed = 4.0, Depth = {-110, -16}, Rarity = "Legendary", Fear = 0, Sizes = SIZES_GIANT,
 			Biomes = {"UltraShallow", "MidShallow", "Deep"},
@@ -169,9 +169,9 @@ local M = {
 		CrystalFish = { Name = "Crystal Fish", Weight = 0.5, SchoolSize = {1, 2}, Speed = 3.6, Depth = {-220, -130}, Biomes = {"Deep"}, Rarity = "Mythical", Fear = 1.0 },
 		Voidfish = { Name = "Voidfish", Weight = 0.5, SchoolSize = {1, 1}, Speed = 3.0, Depth = {-570, -340}, Biomes = {"UltraDeep"}, Rarity = "Mythical", Deep = true, Fear = 1.1 },
 		SpectralFish = { Name = "Spectral Fish", Weight = 0.5, SchoolSize = {1, 2}, Speed = 3.4, Depth = {-140, -30}, Biomes = {"MidShallow", "Deep"}, Rarity = "Mythical", Fear = 1.2,
-			Weather = { Overcast = 3, Rain = 2, Only = true } },
+			Weather = { Overcast = 3, Drizzle = 2, Mist = 4, Rain = 2, Only = true } },
 		SolarFish = { Name = "Solar Fish", Weight = 0.5, SchoolSize = {1, 1}, Speed = 4.4, Depth = {-70, -6}, Biomes = {"Shallow", "MidShallow"}, Rarity = "Mythical", Fear = 1.4,
-			Weather = { Sunny = 3, Only = true } },
+			Weather = { Sunny = 3, Calm = 4, Only = true } },
 		DreamerAngler = { Name = "Dreamer Angler", Weight = 0.4, SchoolSize = {1, 1}, Speed = 3.0, Depth = {-570, -330}, Biomes = {"UltraDeep"}, Rarity = "Mythical", Deep = true, Fear = 0,
 			Aggressive = { Damage = 14, AggroRadius = 24, GiveUpRadius = 50, ChaseSpeed = 8.5 } },
 		RadiantLionfish = { Name = "Radiant Lionfish", Weight = 0.4, SchoolSize = {1, 1}, Speed = 1.8, Depth = {-65, -12}, Biomes = {"Shallow"}, Rarity = "Mythical", Fear = 0.3, Bottom = 8 },

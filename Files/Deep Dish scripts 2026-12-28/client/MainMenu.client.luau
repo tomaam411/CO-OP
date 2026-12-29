@@ -49,6 +49,29 @@ local function smooth(x: number): number
 	return x * x * (3 - 2 * x)
 end
 
+-- ------------------------------------------------------------------ a spawn on the deck (all session, menu or not)
+-- the server holds the character in place (SpawnHold) until the planks have reached this client
+task.spawn(function()
+	local floor = (RS:WaitForChild("MainMenu") :: Instance):WaitForChild("Play") :: RemoteEvent
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	local function hold(ch: Model)
+		if ch:GetAttribute("SpawnHold") ~= true then return end
+		local root = ch:WaitForChild("HumanoidRootPart", 10)
+		params.FilterDescendantsInstances = { ch }
+		while root and root:IsA("BasePart") and ch.Parent and ch:GetAttribute("SpawnHold") do
+			if workspace:Raycast(root.Position, Vector3.new(0, -5, 0), params) then floor:FireServer("Floor") return end
+			task.wait(0.1)
+		end
+	end
+	local function watch(ch: Model)
+		ch:GetAttributeChangedSignal("SpawnHold"):Connect(function() hold(ch) end)
+		hold(ch)
+	end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then watch(player.Character) end
+end)
+
 -- ------------------------------------------------------------------ is there a menu this session?
 waitFor(function() return player:GetAttribute("InMenu") ~= nil end, 60)
 if player:GetAttribute("InMenu") ~= true then return end   -- Studio SkipMenu, or the menu is long over
@@ -61,19 +84,9 @@ local pier: string = if type(myPier) == "string" then myPier else MenuConfig.Pie
 -- 2026-12-13 (roadmap bug): between PLAY and the door trip the walk is scripted, so the controls are off and FishBag
 -- ignores the hotbar (MenuWalking, a local attribute). The menu holds them until handBack even through the door trip
 -- (RestaurantTrip's own Disable/Enable are harmless repeats); every other way out, and a respawn mid-walk, gives them back.
-local controls: any = nil
-task.spawn(function()   -- the default PlayerModule, as RestaurantTrip.client gets it
-	local pmod = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 5)
-	if not pmod then return end
-	local ok, pm = pcall(require, pmod :: any)
-	if ok and pm then controls = pm:GetControls() end
-end)
-local holding = false   -- the menu holds the controls right now
+local Controls = require(RS:WaitForChild("Controls")) :: any
 local function holdWalk(on: boolean)
-	if controls and on ~= holding then
-		if on then controls:Disable() else controls:Enable() end
-	end
-	holding = on
+	Controls.Hold("Menu", on)
 	player:SetAttribute("MenuWalking", if on then true else nil)
 end
 player.CharacterAdded:Connect(function()
@@ -320,7 +333,6 @@ local function run()
 		if stopGulls then stopGulls() end
 		if body then body.Stop(0) end
 		charConn:Disconnect()
-		holdWalk(false)   -- the controls and hotbar back (the trip's own finish() Enables again later: harmless)
 		cam.CameraType = Enum.CameraType.Custom
 		if hum then cam.CameraSubject = hum end
 		if root then
@@ -347,7 +359,7 @@ local function run()
 		end
 		local step = player:GetAttribute("StoryStep")
 		local film = rewatch or step == "Intro"
-		local deck = film or (step and step ~= "Done" and player:GetAttribute("Set_FirstShift") == true)
+		local deck = step == "Intro"   -- only the very first arrival stays on the pier: Pip meets you there
 		GuiService.SelectedObject = nil
 		W.Tween(column, 0.7, { GroupTransparency = 1, Position = COL_POS - UDim2.fromOffset(40, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
 		W.Tween(shade, 1.2, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
@@ -371,7 +383,11 @@ local function run()
 				arrival.Play(theDoor, gui, pip)
 			end, debug.traceback)
 			if not ok then warn("[Arrival]", err) end
-			if step ~= "Intro" then require(script.Parent.HarborGuide).Stop() end
+			if not deck then   -- a replayed arrival: cut to black, then the walk to the door like any PLAY
+				black.BackgroundTransparency = 0
+				require(script.Parent.HarborGuide).Stop()
+				rig = Rig.Camera(theDoor)
+			end
 		end
 		task.delay(15, function()   -- hard failsafe: never left frozen, whatever went wrong below
 			if playN == myN and player:GetAttribute("MenuWalking") == true then holdWalk(false) end
@@ -397,12 +413,18 @@ local function run()
 		local root = rootOf()
 		if deck or not (ch and hum and root) then
 			handBack(hum, root)
+			holdWalk(false)
 			if step == "Intro" then player:SetAttribute("ArrivalGreeting", true) end
 			fadeGui:Destroy()
 			return
 		end
 		Hud.HideOthers(false)   -- the real harbour from here: anyone in the way is seen
 		if body then body.Stop(0.45) end
+		if film then
+			local c = MenuConfig.Camera
+			cam.CFrame = CFrame.lookAt(MenuConfig.Point(theDoor, c.Out, c.Side, c.Up), MenuConfig.Point(theDoor, c.LookOut, c.LookSide, c.LookUp))
+			W.Tween(black, 0.6, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
+		end
 		rig.Follow(root)
 		local oldSpeed = hum.WalkSpeed
 		local speed = MenuConfig.WalkStart
@@ -450,7 +472,6 @@ local function run()
 			local since = workspace:GetServerTimeNow() - tt
 			-- 2026-12-13: keep holding even if RestaurantTrip adopts the trip (it may miss a TripT that lands near `cover`,
 			-- and then nobody would Enable); handBack gives them back, Enable/Disable aren't counted. A stale TripT: now
-			if since >= cover then holdWalk(false) end
 			task.delay(math.max(0, 0.46 - since), function() W.Sound("Bell", 0.55) end)   -- as the latch gives
 			local begin = math.max(0, 0.62 - since)
 			local dur = math.max(0.2, cover - 0.06 - since - begin)
@@ -459,7 +480,6 @@ local function run()
 			end)
 		else
 			warn("[MainMenu] no door trip started; fading in where we are")
-			holdWalk(false)
 			W.Tween(black, 0.6, { BackgroundTransparency = 0 }, Enum.EasingStyle.Sine)
 		end
 		local arrived = waitFor(function()
@@ -485,6 +505,7 @@ local function run()
 		end, 3)
 		task.wait(0.35)
 		W.Tween(black, 0.95, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
+		task.delay(0.8, holdWalk, false)   -- yours once the room is on screen, not before
 		task.delay(1.8, function()
 			fadeGui:Destroy()
 		end)

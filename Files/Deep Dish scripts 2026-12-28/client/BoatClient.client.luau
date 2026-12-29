@@ -3,7 +3,7 @@
 -- launch / recall animation, water mask (keeps the sea out of the hull), driving HUD and wind FOV.
 --   W/S = row forward / backward (stroke by stroke, the boat glides when you let go)
 --   A/D = steer (one oar pulls harder; standing still, the oars work against each other)
---   R = anchor, L = lantern, F = right a capsized boat, Space = leave the seat
+--   R = anchor, L = lantern, F = right a capsized boat, Q / E = turn the sail (boats that have one), Space = leave the seat
 -- Multiplayer: the driver sends its rowing state (BoatState) -> the server puts it on the boat as attributes ->
 -- every client animates the oars and plays the same splashes for every boat nearby.
 local Players = game:GetService("Players")
@@ -26,6 +26,7 @@ local Ocean = require(RS:WaitForChild("OceanCore"))
 local SkyState = require(RS:WaitForChild("SkyState"))
 local OceanSurface = require(RS:WaitForChild("OceanSurface"))
 local BoatFX = require(BoatsRS:WaitForChild("BoatFX"))
+local WeatherIcons = require(RS:WaitForChild("WeatherIcons"))
 local Sfx = require(RS:WaitForChild("Sfx"))   -- (S4, 2026-12-06: oars, hull, sail, rigging, anchor rope)
 local Splash = require(RS:WaitForChild("Splash")) :: any   -- (V7: night plankton round the oars and the swimmer)
 local SwimmerGroup = require(BoatsRS:WaitForChild("SwimmerGroup"))
@@ -704,8 +705,11 @@ end
 -- the lugsail swings about the mast (SailMotor): trimmed (rowing forward) the boom sits at half the wind's angle, eased
 -- it streams straight downwind and flutters; a gybe swings it across on the same spring. The true wind, not the
 -- apparent one: a rowed boat outruns a light tailwind, and the sail must still show the push BoatPhysics gives it.
-local SAIL_MAX = math.rad(80)
-local function updateSail(e, dt: number, trim: number)
+-- While someone sails, the driver's Q / E sets the boom (the Sail attribute for everybody else) and a sail that fills lifts:
+-- the boom's end rises and the cloth leans away from the wind (2026-12-29).
+local SAIL_MAX = BoatPhysics.SAIL_MAX
+local SAIL_LIFT, SAIL_LEAN = math.rad(8), math.rad(6)
+local function updateSail(e, dt: number, trim: number, set: number?)
 	local s = e.sail
 	if not s then return end
 	local w = Ocean.GetWindAt(e.root.Position)
@@ -717,9 +721,17 @@ local function updateSail(e, dt: number, trim: number)
 		local k = clamp(trim, 0, 1)
 		target = (ang >= 0 and 1 or -1) * math.min(abs(ang) * (1 - 0.5 * k), SAIL_MAX) + sin(os.clock() * 7 + s.seed) * math.rad(4) * (1 - k)
 	end
-	s.av += ((target - s.a) * 9 - s.av * 4) * dt
+	local fill = 0
+	if set then
+		fill = BoatPhysics.SailCatch(e.root.CFrame, e.root.Position, set) * clamp(w.Magnitude / 12, 0, 1)
+		target = set + sin(os.clock() * 7 + s.seed) * math.rad(3) * (1 - fill) * clamp(w.Magnitude / 10, 0, 1)   -- an empty sail flutters
+		trim = fill
+	end
+	dt = math.min(dt, 0.05)
+	s.av += if set then ((target - s.a) * 60 - s.av * 13) * dt else ((target - s.a) * 9 - s.av * 4) * dt
 	s.a += s.av * dt
-	s.m.Transform = CFrame.Angles(0, s.a, 0)
+	s.lift = (s.lift or 0) + (fill * (1 + 0.12 * sin(os.clock() * 1.7 + s.seed)) - (s.lift or 0)) * (1 - math.exp(-dt * 3))
+	s.m.Transform = CFrame.Angles(0, s.a, 0) * CFrame.Angles(-SAIL_LIFT * s.lift, 0, (s.a >= 0 and -1 or 1) * SAIL_LEAN * s.lift)
 	-- the cloth cracks when it swings fast (a gybe) and luffs now and then while eased in a fresh wind
 	local now = os.clock()
 	if now >= (s.flapAt or 0) and (abs(s.av) > 1.6 or (trim < 0.3 and w.Magnitude > 9 and math.random() < dt * 0.25)) then
@@ -777,9 +789,10 @@ local TILE, GAP = 46, 6
 local HUD_Y = UI.TouchOnly() and -190 or -26   -- room under the icons for the hover caption
 -- touch-only screens get a third tile (Unflip: F has no key there), so the panel is wider and hides further out
 local HUD_TILES = UI.TouchOnly() and 3 or 2
-local HUD_HIDE_X = UI.TouchOnly() and 180 or 130
+local HUD_HIDE_X = UI.TouchOnly() and 300 or 240
 local hud = {}
 local driving
+local sailTurn = {[-1] = false, [1] = false}   -- Q / E or their tiles held down
 local function tween(o, t, props, style, dir)
 	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
 	tw:Play()
@@ -823,7 +836,7 @@ local function makeHud()
 		Position = UDim2.new(1, HUD_HIDE_X, 1, HUD_Y), Size = UDim2.fromOffset(TILE * HUD_TILES + GAP * (HUD_TILES - 1) + 4, TILE + 4), Visible = false})
 	UI.New("UIListLayout", f, {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, GAP), FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center})
-	local function tile(order, action, key, draw)
+	local function tile(order, action, key, draw, hold)
 		local b = UI.New("TextButton", f, {Name = action, AutoButtonColor = false, Text = "", BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(TILE, TILE), LayoutOrder = order})
 		local extra = draw(b)
@@ -836,7 +849,16 @@ local function makeHud()
 			TextStrokeColor3 = UI.Color.well, TextStrokeTransparency = 0.3})
 		b.MouseEnter:Connect(function() tip.Visible = true end)
 		b.MouseLeave:Connect(function() tip.Visible = false end)
-		b.Activated:Connect(function() if driving then Action:FireServer(driving.boat, action) end end)
+		if hold then
+			b.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					hold(true)
+					input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then hold(false) end end)
+				end
+			end)
+		else
+			b.Activated:Connect(function() if driving then Action:FireServer(driving.boat, action) end end)
+		end
 		-- the hotbar's tile (2026-11-21, the user's brief: the boat GUI in the game's own style): a sunken face under the
 		-- icon and its key in the corner
 		local face = UI.New("Frame", b, {Name = "Face", ZIndex = 0, Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Color.well,
@@ -847,6 +869,15 @@ local function makeHud()
 			Visible = not UI.TouchOnly()})   -- (no keys on a touch screen)
 		return {parts = parts, extra = extra, button = b}
 	end
+	local function sailTile(order, name, key, icon, side)   -- hold to turn the sail; bright while it is full
+		local t = tile(order, name, key, function(b)
+			return WeatherIcons.New(b, icon, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromOffset(38, 38) })
+		end, function(on) sailTurn[side] = on end)
+		t.button.Visible = false
+		return t
+	end
+	hud.sailQ = sailTile(-1, "Sail left", "Q", "q", -1)
+	hud.sailE = sailTile(0, "Sail right", "E", "e", 1)
 	hud.anchor = tile(1, "Anchor", "R", drawAnchor)
 	hud.lantern = tile(2, "Lantern", "L", drawLantern)
 	if HUD_TILES == 3 then hud.unflip = tile(3, "Unflip", "F", drawUnflip) end
@@ -879,6 +910,14 @@ local function onAction(name, state)
 	return Enum.ContextActionResult.Sink
 end
 
+local SAIL_KEYS = {[Enum.KeyCode.Q] = -1, [Enum.KeyCode.DPadLeft] = -1, [Enum.KeyCode.E] = 1, [Enum.KeyCode.DPadRight] = 1}
+local SAIL_RATE = math.rad(55)   -- a second
+local function onSail(_, state, input)
+	local side = SAIL_KEYS[input.KeyCode]
+	if side then sailTurn[side] = state == Enum.UserInputState.Begin end
+	return Enum.ContextActionResult.Sink
+end
+
 local function startDriving(e)
 	driving = e
 	e.sim.thr, e.sim.str, e.sim.ph = 0, 0, e.ph
@@ -888,6 +927,14 @@ local function startDriving(e)
 	CAS:BindAction("BoatAnchor", onAction, false, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 	CAS:BindAction("BoatLantern", onAction, false, Enum.KeyCode.L, Enum.KeyCode.ButtonY)
 	CAS:BindAction("BoatUnflip", onAction, false, Enum.KeyCode.F)
+	local sails = e.sail ~= nil and e.cfg.SailBonus ~= nil
+	if sails then
+		e.sim.sail = clamp(e.sail.a, -SAIL_MAX, SAIL_MAX)
+		CAS:BindAction("BoatSail", onSail, false, Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
+	end
+	hud.sailQ.button.Visible, hud.sailE.button.Visible = sails, sails
+	local n = HUD_TILES + (sails and 2 or 0)
+	hud.panel.Size = UDim2.fromOffset(TILE * n + GAP * (n - 1) + 4, TILE + 4)
 	showHud(true)
 end
 
@@ -900,6 +947,8 @@ local function stopDriving()
 	CAS:UnbindAction("BoatAnchor")
 	CAS:UnbindAction("BoatLantern")
 	CAS:UnbindAction("BoatUnflip")
+	CAS:UnbindAction("BoatSail")
+	sailTurn[-1], sailTurn[1] = false, false
 	if baseFov then fovTween = tween(cam, 0.6, {FieldOfView = baseFov}, Enum.EasingStyle.Sine) end
 	baseFov = nil
 	showHud(false)
@@ -918,6 +967,10 @@ local function updateHud(e)
 	styleTile(hud.lantern, lit)
 	hud.lantern.extra.BackgroundTransparency = lit and 0 or 1   -- flame only while lit
 	-- bright only while capsized (the server's own Unflip threshold), faded otherwise: no layout jump
+	if e.sail then
+		local dim = 0.55 * (1 - clamp((e.sail.lift or 0) / 0.8, 0, 1))
+		hud.sailQ.extra.ImageTransparency, hud.sailE.extra.ImageTransparency = dim, dim
+	end
 	if hud.unflip then styleTile(hud.unflip, e.root.CFrame.UpVector.Y < 0.5) end
 end
 
@@ -939,12 +992,14 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 	if driving and not driving.root.Anchored then
 		local s = driving.seat
+		local turn = (sailTurn[1] and 1 or 0) - (sailTurn[-1] and 1 or 0)
+		driving.sim.sail = clamp(driving.sim.sail + turn * SAIL_RATE * dt, -SAIL_MAX, SAIL_MAX)
 		driving.sim:Step(dt, s.ThrottleFloat, s.SteerFloat)
 		-- share the rowing state so every player sees the same oars and splashes
 		driving.stateT -= dt
 		if driving.stateT <= 0 then
 			driving.stateT = STATE_RATE
-			State:FireServer(driving.boat, driving.sim.thr, driving.sim.str, driving.sim.ph)
+			State:FireServer(driving.boat, driving.sim.thr, driving.sim.str, driving.sim.ph, driving.sim.sail)
 		end
 	end
 end)
@@ -1272,7 +1327,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 		updateAnchor(e, dt)
 		updateLantern(e, dt)
-		updateSail(e, dt, driving == e and e.sim.thr or e.thr)
+		updateSail(e, dt, driving == e and e.sim.thr or e.thr, if driving == e then e.sim.sail elseif rowing then boat:GetAttribute("Sail") else nil)
 		if motor then animateMotor(e, dt) end
 		-- hull wash (foley_v1, 2026-12-07): water running along the hull, louder and a little brighter with speed,
 		-- stopped at rest; the roll-off keeps far boats quiet

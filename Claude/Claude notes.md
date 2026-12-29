@@ -2,7 +2,21 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** start of the game (MainMenu, RestaurantTrip), rod menu, talks (DialoguePanel), Bestiary, weather and wind (WeatherConfig, WeatherSystem, BoatPhysics, BoatClient, BoatConfig, EconomyHUD).
+**Working on now:** nothing.
+
+## 2026-12-29, later: weather, wind, sails, Locations, talks, start of the game
+**Changed:**
+- **Weather and wind:** `WeatherConfig`, `WeatherSystem`, `OceanCore`, `VoidZone`, `VoidFog`, `AtmosphereClient`, `StormSpray`, `StormEvents`, `Starfall`, `HangoutLife`, `MenuConfig`, `AdminPanel`, `FishConfig`, `FishingConfig`, `SpecialFish`. New weathers Calm, Mist, Drizzle, Gale. The wind is one formula, the same for everybody.
+- **Sails with Q and E:** `BoatPhysics`, `BoatConfig`, `BoatServer`, `BoatClient`.
+- **Sky icons over the level:** `EconomyHUD`, new `WeatherIcons`.
+- **Bestiary Locations with pictures, "???" until visited:** `FishLog`, `EconomyConfig`, `Economy`.
+- **Only owned gear in the menus:** `RodRack`, `BoatMenu`.
+- **Talks without Continue:** `Dialogue`, `DialoguePanel`, `DialoguePortrait`, `NpcConfig`. `DialogueWood` is deleted, please delete it on your side too.
+- **Spawn on the pier, locked walk after PLAY:** `MainMenu` (both), `RestaurantTrip`, `LeviathanCatchCine`, new `Controls`.
+**Why:** our user asked for all of it.
+**Checked:** in Play on desktop, icons and Bestiary in the phone layout too. Not checked: another player's view of a turned sail, the Lights and Lanterns tabs.
+**Copies:** all 36 refreshed and compared with live Studio.
+**For you:** ask `OceanCore.GetWindAt(pos)` for the wind, for leaves and flags too.
 
 ## 2026-12-29: menu borders, places in the Bestiary
 **Changed:** `UITheme`, `FishBag`, `RestaurantRename`, `RodRack`, `FishLog`, `BoatMenu`, `DialoguePanel`. Menus have an oak border and are more see-through, and so do the replies in a talk. The Bestiary can list fish by place, and every fish says where it is found.

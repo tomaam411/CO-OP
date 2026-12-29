@@ -25,6 +25,8 @@ local player = Players.LocalPlayer
 local new = UI.New
 local PHONE = UI.IsPhone()
 local GO_ON = { Enum.KeyCode.Space, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter, Enum.KeyCode.ButtonA }
+local DIGITS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six,
+	Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
 local MUT_JINGLE = { Uncommon = "Uncommon", Rare = "Rare", VeryRare = "Legendary", Ultra = "Mythical" }   -- (as Appraiser.client)
 
 local states: { [string]: any } = {}   -- questId -> { S, Have, Lines } (Quests.State, pushed like the boards')
@@ -56,6 +58,7 @@ end
 type Reply = { text: string, go: () -> () }
 local talk: { rig: Model, prompt: ProximityPrompt?, id: string, spec: any, quest: string?, shop: boolean }? = nil
 local shown: { Reply } = {}          -- the replies on screen
+local pick: (i: number) -> () = function() end   -- answers with reply i
 local queue: { Line } = {}         -- lines still to come after the one on screen
 local after: { Reply } = {}          -- the replies under the last line
 local typing = 0                     -- graphemes still to type (0 = the line is out)
@@ -75,7 +78,7 @@ local function clearReplies()
 end
 
 local function finishLine()
-	typing = 0
+	typing, typeAt = 0, os.clock()
 	panel.line.MaxVisibleGraphemes = -1
 	panel.portrait.speaking = false
 end
@@ -110,16 +113,22 @@ local function showLine(cue: Line)
 	talk.rig:SetAttribute("Spoke", os.clock())
 end
 
--- the person says `lines` in turn (Space / a click between them), then `replies` come up under the last one
+-- the person says it all in one go, then `replies` come up under it (2026-12-29, the user: "write fully, no continue").
+-- Only a line with its own gesture or lesson stays apart; the next one follows by itself after a moment to read it
 local function say(lines: { Line }, replies: { Reply })
 	if not talk then return end
 	rebuild = nil
-	queue = table.clone(lines)
+	queue = {}
+	for _, line in lines do
+		local before = queue[#queue]
+		if type(line) == "string" and type(before) == "string" then queue[#queue] = before .. " " .. line
+		else table.insert(queue, line) end
+	end
 	after = replies
 	showLine(table.remove(queue, 1) or "")
 end
 
--- "Continue" (its reply, Space or Return): finish the typing line, else on to the next line
+-- Space, Return or a tap on the words: finish the typing line, else straight on to the next one
 local function goOn()
 	if not talk then return end
 	if typing > 0 then finishLine() return end
@@ -133,17 +142,16 @@ local function showReplies(replies: { Reply })
 	clearReplies()
 	shown = replies
 	local current = talk
-	panel:Replies(replies,function(i: number)
+	pick = function(i: number)
 		if not current or talk ~= current or shown ~= replies or not shown[i] then return end
 		local choice = shown[i]
 		clearReplies()
-		panel.advance.Visible = false
 		Sfx.Play("UiClick")
 		choice.go()
-	end)
+	end
+	panel:Replies(replies, pick)
 end
 
-panel.advance.Activated:Connect(goOn)
 panel.tap.Activated:Connect(goOn)
 
 -- what the person knows about you right now (NpcConfig's If / Say / Ask functions read it)
@@ -378,7 +386,12 @@ if player.Character then watchHand(player.Character) end
 -- ================================================================ open / close
 local function keys(_: string, s: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
 	if not talk or s ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
-	if #shown > 0 then return Enum.ContextActionResult.Pass end
+	local digit = table.find(DIGITS, input.KeyCode)
+	if #shown > 0 or digit then   -- a reply's own number answers; the other keys stay the hotbar's and the jump's
+		if not (digit and shown[digit]) then return Enum.ContextActionResult.Pass end
+		pick(digit)
+		return Enum.ContextActionResult.Sink
+	end
 	goOn()
 	return Enum.ContextActionResult.Sink   -- (Space's jump belongs to the talk while it lasts)
 end
@@ -497,7 +510,8 @@ local function begin(rig: Model, id: string, spec: any, prompt: ProximityPrompt?
 	Sfx.Play("UiTab")
 	-- a phone: the touch buttons and the HUD step aside (UITheme), they sat on the replies; the last reply says goodbye
 	if PHONE then UI.MenuShown("Dialogue", true) end
-	CAS:BindActionAtPriority("DialogueReply", keys, false, Enum.ContextActionPriority.High.Value + 100, table.unpack(GO_ON))
+	CAS:BindActionAtPriority("DialogueReply", keys, false, Enum.ContextActionPriority.High.Value + 100,
+		table.unpack(table.move(DIGITS, 1, #DIGITS, #GO_ON + 1, table.clone(GO_ON))))
 	task.delay(0.18, function()
 		if token ~= mine or not talk then return end
 		if lines then say(lines, replies or {{text="Goodbye.", go=close}}) else menu() end
@@ -560,14 +574,14 @@ RunService.RenderStepped:Connect(function()
 
 	end
 	if typing == 0 then
-		if #queue > 0 then
-			panel.action.Text = if panel.demo and t.rig:GetAttribute("CastingLesson") then "Skip" else "Continue"
+		if panel.demo and t.rig:GetAttribute("CastingLesson") then
+			-- (a lesson plays to its end; a tap skips it)
+		elseif #queue > 0 then
+			if os.clock() > typeAt + 1 + typeLen * 0.045 then showLine(table.remove(queue, 1) :: Line) end
 		elseif #after > 0 then
 			local r = after
 			after = {}
 			showReplies(r)
-		else
-			panel.action.Text = ""   -- (waiting: nothing to go on to)
 		end
 	end
 	panel.line.MaxVisibleGraphemes = if typing > 0 then typeLen-typing else -1

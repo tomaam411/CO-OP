@@ -584,7 +584,7 @@ local function buildList(animate: boolean)
 	if page == "Boats" then
 		keys = boatList()
 	else
-		for _, it in Gear.Items.Lantern do table.insert(keys, it.Id) end
+		for _, it in Gear.Items.Lantern do if ownsLantern(it.Id) then table.insert(keys, it.Id) end end   -- (2026-12-29, the user: only what you own)
 	end
 	for i, key in keys do
 		local c = makeCard(key, i)

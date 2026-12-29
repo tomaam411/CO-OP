@@ -111,7 +111,7 @@ C.StarterRowboat = {
 C.SailSkiff = {
 	DisplayName = "Sail Skiff",
 	Class = "Sail",
-	Description = "A long, light clinker skiff with a tanbark lugsail. Row it like any boat; with the wind abeam or behind, the sail pulls hard as long as you keep rowing.",
+	Description = "A long, light clinker skiff with a tanbark lugsail. Row it like any boat, and turn the sail with Q and E until the wind lifts it: abeam or behind, it pulls hard.",
 	Order = 15,   -- Order rises with price (the bell defaults to the highest owned): 4,000, Tier 1 after the rowboat
 	UiStats = {Speed = 0.45, Handling = 0.5, Stability = 0.65, Hull = 0.6, Divers = 3},   -- Speed ~ top / 50 (22 here)
 
@@ -1355,7 +1355,7 @@ C.MoonriseFly = {
 C.SaltwindSloop = {
 	DisplayName = "Saltwind Sloop",
 	Class = "Yacht",
-	Description = "A cruising sloop with a teak cockpit, a pedestal wheel and a teal sprayhood. The saildrive pushes her steadily; with the wind abeam or behind, the mainsail pulls her past boats twice her size.",
+	Description = "A cruising sloop with a teak cockpit, a pedestal wheel and a teal sprayhood. The saildrive pushes her steadily; turn the mainsail with Q and E until the wind lifts it, and she passes boats twice her size.",
 	Order = 120,
 	Drive = "Motor",
 	RigName = "Sloop + Auxiliary", RigSub = "+190% pull in fair wind",

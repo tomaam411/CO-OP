@@ -8,12 +8,16 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 
 local UI = require(RS:WaitForChild("UITheme")) :: any
 local Econ = require(RS:WaitForChild("EconomyConfig")) :: any
 local Sfx = require(RS:WaitForChild("Sfx")) :: any
+local Icons = require(RS:WaitForChild("WeatherIcons")) :: any
+local Ocean = require(RS:WaitForChild("OceanCore")) :: any
 local request = RS:WaitForChild(Econ.Remote) :: RemoteFunction
 local push = RS:WaitForChild(Econ.Push) :: RemoteEvent
 
@@ -129,7 +133,7 @@ icon.MouseLeave:Connect(function()
 end)
 
 -- the +coins / +XP drift up out of the corner
-local popups = new("Frame", hud, { Name = "Popups", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, -40), Size = UDim2.new(1, 0, 0, 20) })
+local popups = new("Frame", hud, { Name = "Popups", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, -76), Size = UDim2.new(1, 0, 0, 20) })
 -- a phone (2026-12-01): the jump button owns the bottom-right corner, so the level and coins sit top right under the top
 -- bar, smaller, with their +coins popups rising out from under them
 local PHONE = UI.IsPhone()
@@ -137,6 +141,45 @@ if PHONE then
 	hud.AnchorPoint, hud.Position = Vector2.new(1, 0), UDim2.new(1, -10, 0, 2)
 	new("UIScale", hud, { Scale = 0.72 })
 	popups.Position = UDim2.fromOffset(0, 92)
+end
+
+-- the sky at a glance, over the level (2026-12-29, the user's picture): the weather, the time of day, and where the wind
+-- blows on your screen. A clear sky shows only the sun or the moon.
+do
+	local SIZE, STEP = 30, 38
+	local sky = new("Frame", hud, { Name = "Sky", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0),
+		Position = if PHONE then UDim2.new(1, -134, 0, 2) else UDim2.new(1, 4, 0, -32), Size = UDim2.fromOffset(STEP * 3, SIZE) })
+	local function glyph(slot: number): (ImageLabel, ImageLabel)   -- slot 0 = rightmost
+		local at = UDim2.new(1, -slot * STEP - SIZE / 2, 0.5, 0)
+		local shade = Icons.New(sky, "smudge", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(SIZE * 2.1, SIZE * 2.1),
+			ImageColor3 = C.well, ImageTransparency = 0.45 })
+		return Icons.New(sky, "sun", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(SIZE, SIZE), ZIndex = 2 }), shade
+	end
+	local windI, timeI = (glyph(0)), (glyph(1))
+	local stateI, smudge = glyph(2)
+	windI.Name, timeI.Name, stateI.Name = "Wind", "Time", "Weather"
+	Icons.Set(windI, "arrow")
+	local weather = RS:WaitForChild("Weather")
+	local function draw()
+		-- State changes only once a change of weather is over; the icon turns halfway
+		local coming = (weather:GetAttribute("Transition") or 0) > 0.5
+		local name = Icons.State[weather:GetAttribute(coming and "NextState" or "State") or ""]
+		stateI.Visible, smudge.Visible = name ~= nil, name ~= nil
+		if name then Icons.Set(stateI, name) end
+		local h = Lighting.ClockTime
+		Icons.Set(timeI, if h < 5.5 or h >= 18.8 then "moon" elseif h < 7.5 or h >= 17 then "halfsun" else "sun")
+	end
+	draw()
+	weather:GetAttributeChangedSignal("State"):Connect(draw)
+	task.spawn(function() while true do task.wait(2) draw() end end)
+	RunService.RenderStepped:Connect(function()
+		local cam = workspace.CurrentCamera
+		if not cam or not gui.Enabled then return end
+		local w = Ocean.GetWindAt(cam.CFrame.Position)
+		local look = cam.CFrame.LookVector
+		windI.Rotation = math.deg(math.atan2(w.Z, w.X) - math.atan2(look.Z, look.X))   -- up = blowing away from you
+		windI.ImageTransparency = 0.6 - 0.6 * math.clamp(w.Magnitude / 16, 0, 1)   -- faint in a calm
+	end)
 end
 local function popup(text: string, color: Color3, y: number)
 	local l = shadowed(UI.Label(popups, text, 20, color, UI.Font.Label, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 20),

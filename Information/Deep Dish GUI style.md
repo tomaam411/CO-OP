@@ -51,3 +51,8 @@ Stop using the MIGRATION pieces at the end of UITheme (UI.Gold, GoldStroke, Gold
 ## State on 2026-12-28
 Done and seen in Play on desktop and at phone size: every screen, the notice board papers, boat seat tags.
 Left: delete the MIGRATION block in UITheme once unused; hangout buttons unseen; world signs (RodStallBuilder, KioskBuilder, IslandBuilder, MarketBuilder) keep the old lettering; bait models for Trench Eel Fillet + Starfall Roe; Figma frames (plan call limit).
+
+## Things a player has not found or bought yet (2026-12-29, our user)
+- A place not visited: grey picture, name "???".
+- Rods, baits, lights and lanterns: not shown until owned.
+- Talks: the whole line writes out, no Continue button.

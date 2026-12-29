@@ -3,8 +3,8 @@
 -- (key T). Rods are bought at the market, never unlocked here.
 -- Layout (2026-12-04, the user: "like fisch menu"): a horizontal carousel of tall rod cards (name on top, the whole rod on
 -- a diagonal behind eight plain numbers, a short lore and the passive, the button at the foot); a search box and the count
--- in the head; the gear (baits, hook lights, lanterns) docked on the right with its category rail beside it. Your rods
--- come first, the one in your hand leads; the rods at the stalls follow with their price. A phone shows one page at a time
+-- in the head; the gear (baits, hook lights, lanterns) docked on the right with its category rail beside it. Only what
+-- you own is here (2026-12-29, the user): the stalls sell the rest. The rod in your hand leads. A phone shows one page at a time
 -- (Rods is on its rail too) and keeps the rod upright in a small frame. Look: Figma "Fishing rods" (3:67), 2026-12-28.
 -- The server owns everything (FishingData); this only asks: ("Rod", id), ("Gear", slot, id), ("BuyBait", id).
 -- SetOpen (BindableEvent): Fire(false) closes, Fire(true) opens, Fire("Toggle", page) opens on that gear page (or
@@ -112,7 +112,7 @@ end
 -- "Rack" is the name the treasure map and the bestiary watch to roll themselves up
 local win = UI.Window(gui, W, H, PHONE and "Rods" or "Fishing rods", nil, "Rack")
 
--- the head: the search box left of the close button, "3 of 33 owned" left of the search
+-- the head: the search box left of the close button, "3 rods" left of the search
 local SEARCH_W = PHONE and math.clamp(W - 566, 80, 170) or 240   -- (a small phone: the title and the toggles need the rest)
 local search = UI.DarkInput(win.Root, "Search")
 search.Name = "Search"
@@ -582,9 +582,6 @@ local function refreshGear()
 			elseif c.buy then
 				setAct(c.buy, string.format("Buy %d for %s", item.Pack, commas(item.Price)), money >= item.Price)
 			end
-		elseif not own then
-			local have, need = Gear.Progress(item, state.Log, state.Total)
-			c.info.Text = Gear.Hint(item) .. (need > 1 and string.format(" (%d of %d)", have, need) or "")
 		end
 	end
 end
@@ -602,10 +599,8 @@ local function loadRod(id: string, c: RodCard)
 	aim(c)
 end
 
--- the search box filters the rods and the gear by name, the toggles the rods; the admin rod shows only to the owners who
--- have it
+-- only what you own, and of that what the search box names; a bait counts while there is some of it left
 local query = ""
-local only: string? = nil     -- "Owned" / "For sale"
 local sortBy: string? = nil   -- a stat, best first; nil = the usual order
 local noRods = UI.Label(rodsPage, "No rods match", 17, C.mute, UI.Font.Body, { Name = "Empty", Size = UDim2.fromOffset(ROWS_W, CARD_H),
 	TextXAlignment = Enum.TextXAlignment.Center, Visible = false })
@@ -613,24 +608,24 @@ local function applyFilter()
 	local function shows(name: string): boolean return query == "" or string.find(string.lower(name), query, 1, true) ~= nil end
 	local any = false
 	for _, rod in F.Rods do
-		local own, price = owns(rod.Id), Econ.Rods[rod.Id]
-		local on = (own or not rod.Admin) and shows(rod.Name)
-			and (only == nil or (only == "Owned" and own) or (only == "For sale" and not own and price ~= nil and price.Price > 0))
+		local on = owns(rod.Id) and shows(rod.Name)
 		cards[rod.Id].button.Visible = on
 		any = any or on
 	end
 	noRods.Visible = not any
-	for _, c in gearCards do c.button.Visible = shows(c.item.Name) end
+	for _, c in gearCards do
+		c.button.Visible = shows(c.item.Name) and (ownsGear(c.slot, c.item.Id) and c.slot ~= "Bait" or c.item.Free == true or (state.Baits[c.item.Id] or 0) > 0)
+	end
 end
 search:GetPropertyChangedSignal("Text"):Connect(function()
 	query = string.lower((search.Text:gsub("^%s+", ""):gsub("%s+$", "")))
 	applyFilter()
 end)
 
--- the rod in your hand leads, then your other rods, then the market's, each in price order; or the best at `sortBy` first
+-- the rod in your hand leads, then the others in price order; or the best at `sortBy` first
 local function arrange()
 	local function place(rod: any): number
-		return state.Rod == rod.Id and 0 or ((owns(rod.Id) and 0 or 1000) + rod.Order)
+		return state.Rod == rod.Id and 0 or rod.Order
 	end
 	local list = table.clone(F.Rods)
 	table.sort(list, function(a, b)
@@ -639,7 +634,6 @@ local function arrange()
 	end)
 	for i, rod in list do cards[rod.Id].button.LayoutOrder = i end
 end
-local filters: { [string]: TextButton } = {}
 do
 	local x, sorts = 0, {}
 	local function toggle(text: string, w: number, group: { [string]: TextButton }, click: () -> string?)
@@ -655,13 +649,6 @@ do
 			rodsPage.CanvasPosition = Vector2.zero
 		end)
 	end
-	for _, f in { { "Owned", PHONE and 64 or 78 }, { "For sale", PHONE and 74 or 86 } } :: { any } do
-		toggle(f[1], f[2], filters, function()
-			only = if only == f[1] then nil else f[1]
-			return only
-		end)
-	end
-	x += PHONE and 8 or 14
 	for _, s in { { "Luckiest", PHONE and 80 or 92, "Luck" }, { "Strongest", PHONE and 88 or 102, "MaxKg" }, { "Deepest", PHONE and 76 or 90, "MaxDepth" } } :: { any } do
 		toggle(s[1], s[2], sorts, function()
 			sortBy = if sortBy == s[3] then nil else s[3]
@@ -670,29 +657,15 @@ do
 	end
 end
 
--- where a rod you do not own comes from: "750 at the Lagoon", "Mosswood trial"
-local function sourceOf(rod: any): string
-	local e = Econ.Rods[rod.Id]
-	if e and e.Price > 0 then
-		local stall = Econ.RodStallById[e.At or ""]
-		local where = stall and (stall.Name:gsub(" Tackle$", "")) or "market"
-		return commas(e.Price) .. " at " .. ((where == "Lagoon" or where == "market") and "the " or "") .. where
-	end
-	return rod.Trial and rod.Trial:sub(1, 1) .. rod.Trial:sub(2):lower() .. " trial" or "Not for sale"
-end
-
 local function refresh()
 	loadTabs()
 	local hand = F.RodById[state.Rod]
-	local have, all = 0, 0
+	local have = 0
 	for _, rod in F.Rods do
 		local c = cards[rod.Id]
 		loadRod(rod.Id, c)
 		local inHand, own = state.Rod == rod.Id, owns(rod.Id)
-		if not rod.Admin then
-			all += 1
-			if own then have += 1 end
-		end
+		if own then have += 1 end
 		local st = rod.Stats
 		for i, s in ROD_ROWS do
 			local key = s[2]
@@ -708,9 +681,9 @@ local function refresh()
 		c.strip.Visible, c.inHand.Visible, c.equip.Visible = inHand, inHand, not inHand
 		c.theme.Enabled, c.outline.Enabled = not inHand, not inHand
 		c.name.TextColor3 = inHand and C.ink or Color3.new(1, 1, 1)
-		setAct(c.equip, own and "Equip" or sourceOf(rod), own)
+		setAct(c.equip, "Equip", own)
 	end
-	unlocked.Text = string.format("%d of %d owned", have, all)
+	unlocked.Text = have == 1 and "1 rod" or have .. " rods"
 	if not win.IsOpen() then arrange() end   -- (while closed: an Equip must not throw the card to the front of a scrolled carousel)
 	applyFilter()
 	refreshGear()
@@ -801,8 +774,7 @@ local function setOpen(v: boolean, page: string?)
 		UI.CloseOthers("RodRack")
 		if not page and PHONE then setTab("Rods") end
 		if #fresh > 0 then   -- a filter left on must not hide the rod just bought
-			only, search.Text = nil, ""
-			for _, b in filters do b:SetAttribute("Selected", false) end
+			search.Text = ""
 		end
 		refresh()
 		rodsPage.CanvasPosition = Vector2.zero   -- the rod in your hand leads

@@ -1,7 +1,7 @@
 --!strict
 -- FishLog: the Bestiary, the fish catalogue (vault "Fishing System" → "Fish Log (catalogue)"; rebuilt 2026-11-18).
 -- A logbook icon in the top bar (order 4) and the J key. House style (UI.Window), three columns after the user's
--- reference: left the overall progress, the four depth zones or the places (shared/Waters) with counters, plus show /
+-- reference: left the overall progress, the four depth zones or the locations (shared/Waters) with counters, plus show /
 -- sort filters; middle a
 -- searchable grid of species cards (the 3D model, or a flat dark silhouette and ??? in the rarity's colour until
 -- caught); right the inspection page: the fish turning in a viewport (drag to turn, wheel to zoom) playing its own
@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local F = require(RS:WaitForChild("FishingConfig")) :: any
 local Waters = require(RS:WaitForChild("Waters")) :: any
+local Econ = require(RS:WaitForChild("EconomyConfig")) :: any
 local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local UI = require(RS:WaitForChild("UITheme")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
@@ -129,10 +130,16 @@ for _, name in species do
 	end
 	if not some then warn("FishLog: no place for " .. name) end
 end
+local been: { [string]: boolean } = {}   -- the places you have been to (the server's Found); the rest stay ???
 local function placesText(name: string): string
-	local names = {}
-	for _, p in PLACES do if livesIn[name][p.Id] then table.insert(names, p.Label) end end
-	return #names > 0 and table.concat(names, ", ") or "Unknown"
+	local names, unknown = {}, false
+	for _, p in PLACES do
+		if livesIn[name][p.Id] then
+			if been[p.Id] then table.insert(names, p.Label) else unknown = true end
+		end
+	end
+	if unknown then table.insert(names, "???") end
+	return table.concat(names, ", ")
 end
 -- when it bites, if not always
 local function conditions(spec: any): string
@@ -252,64 +259,80 @@ local left = PHONE and new("ScrollingFrame", body, { Name = "Zones", BackgroundT
 	BorderSizePixel = 0 }) or new("Frame", body, { Name = "Zones", BackgroundTransparency = 1, Size = UDim2.new(0, LEFT_W, 1, 0) })
 local _, setTotal = UI.StatBar(left, "Discovered", PHONE and { Size = UDim2.fromOffset(LEFT_W, 32) } or nil)   -- (clear of the scroll bar)
 
-type ZoneTab = { button: TextButton, name: TextLabel, count: TextLabel, track: Frame, fill: Frame }
+type ZoneTab = { button: ImageButton, name: TextLabel, count: TextLabel, fill: Frame, fog: Frame }
 local zoneTabs: { [string]: ZoneTab } = {}
 local refresh: (boolean?) -> ()
 local zoneList = { { Id = "All", Label = "All waters" } }
 for _, z in F.DepthZones do table.insert(zoneList, z) end
--- two lists in one spot, Depth or Places; choosing one drops the other's filter
+-- two lists in one spot, Depth or Locations; choosing one drops the other's filter
 local LIST_Y = PHONE and 88 or 76
 local function sideList(name: string): ScrollingFrame   -- (2 px of room, or the rows' borders are cut off)
 	return new("ScrollingFrame", left, { Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(-2, LIST_Y - 2), Size = UDim2.fromOffset(LEFT_W + 10, 268),
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 3, ScrollBarImageColor3 = C.mute })
 end
-local depthList, placeList = sideList("Depths"), sideList("Places")
+local depthList, placeList = sideList("Depths"), sideList("Locations")
 placeList.Visible = false
 local modeChips: { [string]: TextButton } = {}
-for i, n in { "Depth", "Places" } do
+for i, n in { "Depth", "Locations" } do
 	local b = UI.DarkButton(left, n)
 	b.Name, b.TextSize = "List" .. n, 15
 	b.Position, b.Size = UDim2.fromOffset((i - 1) * (LEFT_W / 2 + 2), 40), UDim2.fromOffset(LEFT_W / 2 - 2, PHONE and 40 or 30)
 	b.Activated:Connect(function()
 		filter.zone, filter.place = "All", "All"
-		depthList.Visible, placeList.Visible = n == "Depth", n == "Places"
+		depthList.Visible, placeList.Visible = n == "Depth", n == "Locations"
 		refresh(true)
 	end)
 	modeChips[n] = b
 end
-type PlaceTab = { button: TextButton, name: TextLabel, count: TextLabel }
-local placeTabs: { [string]: PlaceTab } = {}
+local placeTabs: { [string]: ZoneTab } = {}
 local placeRows: { Place } = { { Id = "All", Label = "All waters" } }
 table.move(PLACES, 1, #PLACES, 2, placeRows)
-local PLACE_H = PHONE and 42 or 30
+-- (2026-12-29) every row is a picture of its place, all in one image: 3 across, 340 x 124 each, in this order
+local PICTURES, PIC_W, PIC_H = "rbxassetid://113458390373812", 340, 124
+local PICTURE_ORDER = { "All", "UltraShallow", "CoralReef", "Shallow", "KelpForest", "DrownedForest", "MidShallow", "BrinewifeBank", "WhaleRoad",
+	"Deep", "Icewater", "BlueHole", "FanGardens", "MidDeep", "LightWells", "UltraDeep", "SporeBanks", "SpongeFields", "SuperUltraDeep", "AbyssalPlain", "Gloamfen" }
+local ROW_H = 52
+local ROW_FONT = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+local function pictureRow(list: ScrollingFrame, i: number, id: string, label: string, pick: () -> ()): ZoneTab
+	local n = (table.find(PICTURE_ORDER, id) or 1) - 1
+	local crop = math.min(PIC_H, PIC_W * ROW_H / LEFT_W)
+	local b = new("ImageButton", list, { Name = id, AutoButtonColor = false, BackgroundColor3 = C.well, Position = UDim2.fromOffset(2, 2 + (i - 1) * (ROW_H + 1)),
+		Size = UDim2.fromOffset(LEFT_W, ROW_H), Image = PICTURES, ScaleType = Enum.ScaleType.Crop,
+		ImageRectOffset = Vector2.new(n % 3 * PIC_W, math.floor(n / 3) * PIC_H + (PIC_H - crop) / 2), ImageRectSize = Vector2.new(PIC_W, crop) })
+	local fog = new("Frame", b, { Name = "Fog", BackgroundColor3 = Color3.fromRGB(46, 46, 46), BackgroundTransparency = 0.16, Size = UDim2.fromScale(1, 1), Visible = false })   -- over a place not found yet
+	new("Frame", b, { Name = "Rule", BackgroundColor3 = C.cream, BackgroundTransparency = 0.55, Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 1) })
+	local name = UI.Label(b, label, PHONE and 18 or 20, Color3.new(1, 1, 1), UI.Font.Label, { FontFace = ROW_FONT, Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 24),
+		TextXAlignment = CENTER, TextTruncate = Enum.TextTruncate.AtEnd })
+	new("UIStroke", name, { Color = Color3.new(), Transparency = 0.25, Thickness = 1.5 })
+	local count = UI.Label(b, "", 14, C.cream, UI.Font.Body, { Position = UDim2.fromOffset(4, 28), Size = UDim2.new(1, -8, 0, 16), TextXAlignment = CENTER })
+	new("UIStroke", count, { Color = Color3.new(), Transparency = 0.4, Thickness = 1 })
+	local fill = new("Frame", b, { Name = "Fill", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0, 0, 0, 2) })
+	local over = false
+	local function draw()   -- the picked one stands in daylight, the rest in shade
+		local k = b:GetAttribute("Selected") and 1 or over and 0.78 or 0.55
+		TweenService:Create(b, TweenInfo.new(0.15), { ImageColor3 = Color3.new(k, k, k) }):Play()
+	end
+	b.MouseEnter:Connect(function() over = true; draw() end)
+	b.MouseLeave:Connect(function() over = false; draw() end)
+	b:GetAttributeChangedSignal("Selected"):Connect(draw)
+	draw()
+	UI.Hover(b)
+	b.Activated:Connect(pick)
+	return { button = b, name = name, count = count, fill = fill, fog = fog }
+end
 for i, p in placeRows do
-	local inset = p.Water and 12 or 0   -- a named water sits under the biome it lies in
-	local b, face = faceButton(placeList, { Name = p.Id, Position = UDim2.fromOffset(2 + inset, 2 + (i - 1) * (PLACE_H + 4)), Size = UDim2.fromOffset(LEFT_W - inset, PLACE_H) }, C.cream)
-	placeTabs[p.Id] = {
-		button = b,
-		name = UI.Label(face, p.Label, 16, C.cream, UI.Font.Label, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -56, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd }),
-		count = UI.Label(face, "", 15, C.soft, UI.Font.Body, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 48, 1, 0), TextXAlignment = RIGHT }),
-	}
-	b.Activated:Connect(function()
+	assert(table.find(PICTURE_ORDER, p.Id), "no picture for " .. p.Id)
+	placeTabs[p.Id] = pictureRow(placeList, i, p.Id, p.Label, function()
 		filter.place = p.Id
 		refresh(true)
 	end)
 end
 for i, z in zoneList do
-	local b, face = faceButton(depthList, { Name = z.Id, Position = UDim2.fromOffset(2, 2 + (i - 1) * 53), Size = UDim2.fromOffset(LEFT_W, 48) }, C.cream)
-	-- (a phone: the name gets the width, the count goes under it)
-	local label = UI.Label(face, z.Label:sub(1, 1) .. z.Label:sub(2):lower(), 17, C.cream, UI.Font.Label, { Position = UDim2.fromOffset(12, PHONE and 2 or 7),
-		Size = UDim2.new(1, PHONE and -18 or -66, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd })
-	local count = UI.Label(face, "", 16, C.soft, UI.Font.Body, { AnchorPoint = Vector2.new(PHONE and 0 or 1, 0),
-		Position = PHONE and UDim2.fromOffset(12, 18) or UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(56, 18), TextXAlignment = PHONE and Enum.TextXAlignment.Left or RIGHT })
-	local track = new("Frame", face, { BackgroundColor3 = C.well, Position = UDim2.new(0, 12, 1, PHONE and -9 or -12), Size = UDim2.new(1, -24, 0, 4) })
-	local fill = new("Frame", track, { BackgroundColor3 = C.soft, Size = UDim2.fromScale(0, 1) })
-	b.Activated:Connect(function()
+	zoneTabs[z.Id] = pictureRow(depthList, i, z.Id, z.Label:sub(1, 1) .. z.Label:sub(2):lower(), function()
 		filter.zone = z.Id
 		refresh(true)
 	end)
-	zoneTabs[z.Id] = { button = b, name = label, count = count, track = track, fill = fill }
 end
 
 local function chips(y: number, names: { string }, perRow: number, key: string): { [string]: TextButton }
@@ -752,33 +775,30 @@ function refresh(toTop: boolean?)
 	end
 	setTotal(found / #species, string.format("%d%%", math.floor(found / #species * 100 + 0.5)))
 	win.Sub.Text, win.Sub.Visible = "Not saving: this session's catches will not be kept", not saving
-	for id, t in zoneTabs do
-		local total = id == "All" and #species or (zoneTotal[id] or 0)
-		local n = id == "All" and found or (zoneFound[id] or 0)
+	local function showCount(t: ZoneTab, n: number, total: number, on: boolean): boolean
+		local complete = total > 0 and n >= total
 		t.count.Text = string.format("%d/%d", n, total)
-		TweenService:Create(t.fill, TweenInfo.new(0.4, Enum.EasingStyle.Quart), { Size = UDim2.fromScale(total > 0 and n / total or 0, 1) }):Play()
-		local complete = id ~= "All" and total > 0 and n >= total
-		if complete and seenLog and not seenDone[id] then   -- U8: completed since last time
+		TweenService:Create(t.fill, TweenInfo.new(0.4, Enum.EasingStyle.Quart), { Size = UDim2.new(total > 0 and n / total or 0, 0, 0, 2) }):Play()
+		t.button:SetAttribute("Selected", on)
+		t.count.TextColor3 = complete and C.leaf or C.cream
+		t.fill.BackgroundColor3 = t.count.TextColor3
+		return complete
+	end
+	for id, t in zoneTabs do
+		local complete = showCount(t, id == "All" and found or (zoneFound[id] or 0), id == "All" and #species or (zoneTotal[id] or 0), filter.zone == id)
+		if id ~= "All" and complete and seenLog and not seenDone[id] then   -- U8: completed since last time
 			seenDone[id] = true
 			playUi(STAMP, 0.4, 1.2)
 		end
-		local on = filter.zone == id
-		t.button:SetAttribute("Selected", on)
-		t.name.TextColor3 = on and C.ink or C.cream
-		t.count.TextColor3 = if complete then (on and C.good or C.leaf) else (on and C.inkSoft or C.soft)
-		t.track.BackgroundColor3 = on and C.parchment2 or C.well
-		t.fill.BackgroundColor3 = t.count.TextColor3
+	end
+	for _, p in placeRows do
+		local known = p.Id == "All" or been[p.Id] == true
+		placeTabs[p.Id].name.Text, placeTabs[p.Id].fog.Visible = known and p.Label or "???", not known
 	end
 	for id, t in placeTabs do
-		local total = id == "All" and #species or (placeTotal[id] or 0)
-		local n = id == "All" and found or (placeFound[id] or 0)
-		local on, complete = filter.place == id, total > 0 and n >= total
-		t.count.Text = string.format("%d/%d", n, total)
-		t.button:SetAttribute("Selected", on)
-		t.name.TextColor3 = on and C.ink or C.cream
-		t.count.TextColor3 = if complete then (on and C.good or C.leaf) else (on and C.inkSoft or C.soft)
+		showCount(t, id == "All" and found or (placeFound[id] or 0), id == "All" and #species or (placeTotal[id] or 0), filter.place == id)
 	end
-	for n, b in modeChips do b:SetAttribute("Selected", (n == "Places") == placeList.Visible) end
+	for n, b in modeChips do b:SetAttribute("Selected", (n == "Locations") == placeList.Visible) end
 	for n, b in statusChips do b:SetAttribute("Selected", filter.status == n) end
 	for n, b in sortChips do b:SetAttribute("Selected", filter.sort == n) end
 	-- cards
@@ -971,6 +991,18 @@ local function apply(data: any)
 	if win.IsOpen() then refresh() end
 end
 logRemote.OnClientEvent:Connect(apply)
+local function applyBeen(state: any)
+	if typeof(state) ~= "table" or typeof(state.Found) ~= "table" then return end
+	been = state.Found
+	if win.IsOpen() then refresh() end
+end
+(RS:WaitForChild(Econ.Push) :: RemoteEvent).OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "State" then applyBeen(data) end
+end)
+task.spawn(function()
+	local ok, res, _, state = pcall(function() return (RS:WaitForChild(Econ.Remote) :: RemoteFunction):InvokeServer("State") end)
+	if ok and res then applyBeen(state) end
+end)
 task.spawn(function()
 	local ok, data = pcall(function() return logFn:InvokeServer() end)
 	if ok then apply(data) end

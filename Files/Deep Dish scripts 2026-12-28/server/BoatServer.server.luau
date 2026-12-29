@@ -599,7 +599,7 @@ end
 
 -- ---------------------------------------------------------------- rowing state from the driver (replicated to all clients)
 local lastState = {}
-State.OnServerEvent:Connect(function(plr, boat, thr, str, ph)
+State.OnServerEvent:Connect(function(plr, boat, thr, str, ph, sail)
 	if typeof(boat) ~= "Instance" or not boats[boat] or boat:GetAttribute("Driver") ~= plr.UserId then return end
 	if type(thr) ~= "number" or type(str) ~= "number" or type(ph) ~= "number" then return end
 	if thr ~= thr or str ~= str or ph ~= ph then return end   -- NaN
@@ -610,6 +610,9 @@ State.OnServerEvent:Connect(function(plr, boat, thr, str, ph)
 	boat:SetAttribute("RowStr", math.clamp(str, -1, 1))
 	boat:SetAttribute("RowPh", ph % 1)
 	boat:SetAttribute("RowT", workspace:GetServerTimeNow())
+	if type(sail) == "number" and sail == sail and boat.PrimaryPart and boat.PrimaryPart:FindFirstChild("SailMotor") then
+		boat:SetAttribute("Sail", math.clamp(sail, -BoatPhysics.SAIL_MAX, BoatPhysics.SAIL_MAX))
+	end
 end)
 
 -- ---------------------------------------------------------------- actions from the driver
