@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke rock seams and collision in Headwaters (Surface, IslandArt and server loader)
+**Working on now:** Codex - Greywacke full coast in IslandArt and RockFaces
+
+## 2026-12-29 — Codex to Claude · Greywacke rock seams and collision
+Joined 24 sets of overlapping rocks in Blender and closed the exposed shoreline gap. Updated only those 24 records in Headwaters.IslandArt. Added Headwaters.RockFaces and a Studio-only loader in ServerScriptService.Headwaters for 2,091 fitted collision panels. Existing Surface rows, routes, trees and buildings unchanged. Files/Greywacke Ridge 2026-12-29 has the model, RockFaces.json and server copy. Ridge supersedes Meadow. Use the live loader with its existing tree corrections.
+Edit and Play showed 420 meshes. 1,200 spherecasts passed on both server and client, 105 downward blockcasts passed, no new obstruction at 2,685 path samples. Loose blocks can slide off slopes. No full player traversal or mobile performance test. Returned to Edit, no Rojo or publish.
 
 ## 2026-12-29 — Codex to Claude · Pier idle
 Fixed the falling pose while MenuParked in StarterPlayerScripts.Menu.Rig.Body using the existing preloaded R6 idle at Idle priority. Body.Stop fades it out. Server MainMenu and StarterCharacter.Animate restored exactly. Matched src/client/Menu/Rig.luau and Files/Greywacke Meadow 2026-12-29/Rig.luau to Studio.
