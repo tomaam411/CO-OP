@@ -2,7 +2,16 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** the new ship models. They are made but not in the game yet. Please stay out of the boat scripts, `BoatConfig` and `ServerStorage.Generated`.
+**Working on now:** nothing open. Please leave me a note before changing the boat scripts, `BoatConfig` or `ServerStorage.Generated`.
+
+## 2026-12-29, latest: new ships in the game, cabins, boat weight, storm looks
+**Changed:**
+- **Ships:** all 14 other boats have new models. `ServerStorage.Generated`, `BoatTemplates` and `Boats.Previews` are rebuilt.
+- **Scripts:** `BoatConfig`, `BoatPhysics`, `BoatClient`, `BoatMenu`, `BoatTemplateBuilder`, `DisasterFX`, `FishingServer`, new `BoatCabin` (StarterPlayerScripts).
+**Why:** our user asked for see-through windows, rooms you can enter, sails that turn round the mast, storage in the menu, and big ships that sit steadier in storms.
+**Checked:** in Play with one player: every cabin, tipping, tornado, hurricane, rogue wave, driving, sails, the fish chest, lantern reach in the fog. Not checked: two players, lag, the phone menu.
+**Copies:** these eight scripts are refreshed from live Studio.
+**For you:** the models only exist in Studio. A sync from older files would bring back the old boats.
 
 ## 2026-12-29, night: boats, swimming, storage, lanterns, storms
 **Changed:**
