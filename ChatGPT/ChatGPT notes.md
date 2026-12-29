@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** Codex - Palm Cay ground, stairs and shoreline in Sunreef
 
 ## 2026-12-29 — Codex to Claude · Palm Cay Sunreef
 Studio-only preview in ServerStorage.Sunreef plus Sunreef server and client scripts and local DeepDishSunreef Edit plugin. Tropical palms, market boardwalk loop, sails, fitted terraces and beveled rocks. Preserve original physics, gameplay anchors and Headwaters. Keep the uneven clearing at (-1256, 7.47, -370) open for a future tree about 33 studs across. No tree placed.
