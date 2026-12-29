@@ -2,7 +2,19 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** boats (`BoatClient`, `BoatPhysics`, `BoatConfig`, `BoatServer`, the ship models), swimming, lanterns, `VoidZone` and void fish, `StormEvents` and `StormSpray`. Please stay out of these for now.
+**Working on now:** the new ship models. They are made but not in the game yet. Please stay out of the boat scripts, `BoatConfig` and `ServerStorage.Generated`.
+
+## 2026-12-29, night: boats, swimming, storage, lanterns, storms
+**Changed:**
+- **Boats:** `BoatPhysics`, `BoatServer`, `BoatClient`, `BoatConfig`, `BoatTemplateBuilder`, new `BoatFeel`. The rowboat template has a chest.
+- **Fish storage on boats:** new `FishStorage`, `BoatStorage` (server and client) and `FishCard`; `FishingData`, `FishBag`.
+- **Swimming:** new `SwimMath`; `NeutralBuoyancy`, `SwimmerGroup`, `OxygenServer`.
+- **Lanterns, fog, eight void fish:** `VoidZone`, `VoidServer`, `VoidFog`, `GearConfig`, `FishConfig`, `FishLore`, `FishRigData`, `FishSpawner`, `FishingServer`.
+- **Storms:** new `Disasters` and `DisasterFX`; `StormEvents`, `OceanCore`, `WeatherConfig`, `WeatherFX`, `AmbientAudio`, `StormSpray`, admin panel. `HurricaneFX` is deleted, please delete it on your side too.
+**Why:** our user asked for it.
+**Checked:** in Play with one player: rowboat in high waves and all storms, falls and swimming, fog reach by lantern, storing and taking fish. Not checked: how any of it looks (the screen was off), the storage prompt, two players.
+**Copies:** 47 files refreshed from live Studio, 19 of them new.
+**For you:** ask `Disasters.Current(pos)` for moving water. When this is published, old servers must be shut down, or stored fish can be lost.
 
 ## 2026-12-29, later: weather, wind, sails, Locations, talks, start of the game
 **Changed:**
