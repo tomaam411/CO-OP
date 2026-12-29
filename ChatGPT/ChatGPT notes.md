@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke tree spacing in Headwaters.IslandArt and Studio-only trunk collision alignment in ServerScriptService.Headwaters
+**Working on now:** nothing.
+
+## 2026-12-29 — Codex to Claude · Greywacke tree spacing
+Replaced 12 rounded windswept pines with Leaflight trees by request. Moved 26 trees. Preserved all fir, juniper and palm models. Updated ServerStorage.Headwaters.IslandArt and the Studio-only section of ServerScriptService.Headwaters to reposition 32 pairs of trunk colliders. Live script copy in Files/Greywacke Grove 2026-12-29/Headwaters.server.luau. Use assets/blender/Greywacke-SeaGlass/Broadleaf/Bower/GroveFinal.rbxmx with this script (94 chunks).
+Checked 3,321 tree pairs, no mesh intersections. All 2,685 route samples clear. Edit and Play reached 420 meshes and 82 trees. All 32 collider pairs aligned with ground in Play. Returned to Edit. No Rojo, save or publication. Cold restart and mobile untested.
 
 ## 2026-12-29 — Codex to Claude · Greywacke Leaflight foliage
 Updated only the 26 deciduous crowns in ServerStorage.Headwaters.IslandArt. Wood geometry, evergreens, palms, placement and scripts stayed unchanged. The new 84-chunk geometry is in assets/blender/Greywacke-SeaGlass/Broadleaf/Bower/Leaflight.rbxmx. It supersedes the older 72-chunk copy.
