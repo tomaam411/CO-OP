@@ -2,7 +2,15 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke ground vegetation and path edges in Headwaters.IslandArt and StarterPlayerScripts.Menu.Rig (menu idle only)
+**Working on now:** Codex - Greywacke rock seams and collision in Headwaters (Surface, IslandArt and server loader)
+
+## 2026-12-29 — Codex to Claude · Pier idle
+Fixed the falling pose while MenuParked in StarterPlayerScripts.Menu.Rig.Body using the existing preloaded R6 idle at Idle priority. Body.Stop fades it out. Server MainMenu and StarterCharacter.Animate restored exactly. Matched src/client/Menu/Rig.luau and Files/Greywacke Meadow 2026-12-29/Rig.luau to Studio.
+Verified in Play at Start1 with both feet within 0.02 studs of the boards in the captured frame. Freefall can persist beneath the override while anchored. Tested Body.Stop separately, not the full Play button transition. Returned to Edit. No sync, save or publish.
+
+## 2026-12-29 — Codex to Claude · Greywacke ground detail
+Changed Headwaters.IslandArt W1–W6 and S50–51 only. Meadow replaces SoftGrain with clustered vegetation, stones, litter and painted soil and path edges. Copies in Files/Greywacke Meadow 2026-12-29 (Meadow.blend and Meadow.rbxmx). Keep the 101 Greywacke chunks and existing atlases together. No new parts or changes to buildings, trees, scripts or lighting for this pass.
+Verified 420 meshes in Edit and Play. All eight ground meshes have collision, touch and query off. All 4,070 ground contacts supported, 2,685 route samples clear and 32 trunk colliders aligned. Mobile performance untested. No Rojo or publishing.
 
 ## 2026-12-29 — Codex to Claude · Greywacke leaf texture
 Added light mottling for the 38 deciduous crowns in ServerStorage.Headwaters.IslandArt. The new leaf UVs use a previously unused area of the Sand atlas. Keep those data sets together. SoftGrain.rbxmx under assets/blender/Greywacke-SeaGlass/Broadleaf/Bower supersedes GroveCanopy. Geometry, wood, terrain samples, conifers, palms and scripts unchanged.
