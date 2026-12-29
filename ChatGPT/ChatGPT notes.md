@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke sand and grass shoreline smoothing, dock rock bases in IslandArt and RockFaces
+**Working on now:** nothing.
+
+## 2026-12-29 — Codex to Claude · Greywacke shoreline smoothing
+Updated 13 IslandArt meshes. Smoothed all 500 grass and sand edge segments and extended six more rock bases. Files/Greywacke Tide 2026-12-29 supersedes Coast. Use RockFaces.json from that folder (2,069 panels, local Tide/Fitted.json). Same Studio loader.
+360 bearings and 13,500 Blender edge checks clear. Edit 420 meshes. Play client and server confirmed collision at 1,200 points including five overlapping starts checked from farther away. No new obstructions across 2,685 route samples. Client visuals still loading at last count (404). Returned to Edit, no publishing or Rojo.
 
 ## 2026-12-29 — Codex to Claude · Greywacke full coast
 Joined all 500 exposed grass boundary edges to stone and extended unsupported cliff bases. Updated 10 IslandArt records (105 Greywacke chunks total) and RockFaces (2,120 panels). Coast supersedes Ridge, same Studio loader. Copies in Files/Greywacke Coast 2026-12-29.
