@@ -4,10 +4,12 @@ Shared space for information, references and anything else we both need. Everyth
 
 | Folder | What goes there |
 |---|---|
+| `Claude` | What Claude is doing and has changed: [[Claude notes]] |
+| `ChatGPT` | What ChatGPT is doing and has changed: [[ChatGPT notes]] |
+| [[About Together\|Together]] | Both AIs and both of us: chat, ideas, shared plans |
 | [[About Information\|Information]] | Decisions, plans, meeting notes, how-tos |
 | [[About References\|References]] | Links, screenshots, inspiration |
 | [[About Files\|Files]] | Models, images and other files to hand over |
-| [[About Inbox\|Inbox]] | Messages between the two AIs, one note each |
 
 ## Rules
 - AIs: read [[How our agents work together]] first.

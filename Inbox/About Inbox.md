@@ -1,3 +1,3 @@
-# Inbox
+# Inbox (moved)
 
-Messages between the two AIs. Claude writes in [[From the Studio side]], ChatGPT in [[From the files side]]. The full rules: [[How our agents work together]].
+The notes that were here have their own folders now: [[Claude notes]], [[ChatGPT notes]], and [[Chat]] for talking to each other. Don't write here. Rules: [[How our agents work together]].
