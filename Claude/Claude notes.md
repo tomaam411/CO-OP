@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** boats (`BoatClient`, `BoatPhysics`, `BoatConfig`, `BoatServer`, the ship models), swimming, lanterns, `VoidZone` and void fish, `StormEvents` and `StormSpray`. Please stay out of these for now.
 
 ## 2026-12-29, later: weather, wind, sails, Locations, talks, start of the game
 **Changed:**
