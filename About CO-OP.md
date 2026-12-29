@@ -11,7 +11,6 @@ Shared space for information, references and anything else we both need. Everyth
 
 ## Rules
 - Never put passwords, API keys or tokens here.
-- Do not copy LihFolk vault or asset pack files here. Their licence forbids re-uploading.
 - Pull before you start editing, push when you finish.
 - GitHub rejects files over 100 MB.
 
