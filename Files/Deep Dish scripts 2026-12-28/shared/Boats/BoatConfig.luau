@@ -1,6 +1,6 @@
 -- BoatConfig: stats for every boat type. A boat model carries the attribute BoatType = key in this table.
 -- Units: studs and seconds. Accelerations are for the boat's design mass (empty boat),
--- so a heavier boat (higher Weight) or a boat with crew accelerates, brakes and turns more slowly.
+-- so a heavier boat (higher Mass) or a boat with crew accelerates, brakes and turns more slowly.
 local C = {}
 
 C.StarterRowboat = {
@@ -13,7 +13,7 @@ C.StarterRowboat = {
 	-- Hull = display only until boats can take damage; Divers = seats (rower + passenger)
 	UiStats = {Speed = 0.3, Handling = 0.55, Stability = 0.45, Hull = 0.35, Divers = 2},
 
-	Weight = 0.38,          -- density of the root part (=> boat mass). Heavier boats: higher number
+	Mass = 400,             -- how heavy she is (1000 = a tonne, a person is 12.5): what a person aboard, waves, storms and bumps can do to her
 	Draft = 0.45,           -- how deep the float plane sits below the water at rest (studs)
 	MaxSubmerge = 1.6,      -- floats stop adding lift beyond this depth (hull side)
 	HeaveDamping = 0.55,    -- bobbing damping (0.3 = very bouncy, 1 = barely moves)
@@ -106,18 +106,18 @@ C.StarterRowboat = {
 	WaterBow = 0.91,
 }
 
--- Sail Skiff (bought at the boatyard, EconomyConfig.Boats): a long clinker skiff with a tanbark lugsail. It rows like the
+-- Sail Skiff (bought at the boatyard, EconomyConfig.Boats): a long clinker skiff with a tanbark gaff sail. It rows like the
 -- rowboat (same rower rig) a little faster; with the wind abeam or behind, the sail adds SailBonus while W is held.
 -- Model: assets/blender/SailSkiff.blend, template built from ServerStorage.Generated.SailSkiffAssets.
 C.SailSkiff = {
 	DisplayName = "Sail Skiff",
 	Class = "Sail",
-	Description = "A long, light clinker skiff with a tanbark lugsail. Row it like any boat, and turn the sail with Q and E until the wind lifts it: abeam or behind, it pulls hard.",
+	Description = "A long, light clinker skiff with a tanbark sail. Row it like any boat, and turn the sail with Q and E until the wind lifts it: abeam or behind, it pulls hard.",
 	Storage = 12,
 	Order = 15,   -- Order rises with price (the bell defaults to the highest owned): 4,000, Tier 1 after the rowboat
 	UiStats = {Speed = 0.45, Handling = 0.5, Stability = 0.65, Hull = 0.6, Divers = 3},   -- Speed ~ top / 50 (22 here)
 
-	Weight = 0.45,
+	Mass = 600,
 	Draft = 0.45,
 	MaxSubmerge = 1.6,
 	HeaveDamping = 0.6,
@@ -198,9 +198,9 @@ C.SailSkiff = {
 	FloorY = -0.37,
 	BowPoint = Vector3.new(-0.8, 1.76, -7.0),
 	RestHeight = 0.45,
-	HullWidths = {1.81, 2.11, 2.47, 2.66, 2.64, 2.32, 1.74, 1.03, 0.3},
-	HullWaterline = {0.8, 1.48, 1.92, 2.15, 2.14, 1.83, 1.24, 0.14, 0},
-	WaterBow = 0.892,
+	HullWidths = {1.82, 2.12, 2.44, 2.6, 2.592, 2.288, 1.72, 1.008, 0.08},
+	HullWaterline = {0.9, 1.402, 1.884, 2.099, 2.129, 1.782, 1.126, 0.15, 0},
+	WaterBow = 0.878,
 }
 
 -- ================================================================ motor boats (boat expansion 2026-12-08)
@@ -217,16 +217,16 @@ end
 
 -- Gull RIB (Tier 2): a rigid inflatable with fat slate tubes and a tiller outboard, after the user's reference photo.
 C.GullRib = {
-	DisplayName = "Gull RIB",
-	Class = "Inflatable",
-	Description = "A rigid inflatable with fat green tubes and a tiller outboard. Light, quick and almost impossible to tip: the angler's runabout.",
+	DisplayName = "Gull Launch",
+	Class = "Launch",
+	Description = "A fat double-planked angling launch with rope and cork all round the rim and a tiller outboard. Light, quick and almost impossible to tip.",
 	Storage = 22,
 	Order = 50,
 	Drive = "Motor",
 	RigName = "Tiller outboard", RigSub = "Steer with the tiller",
 	UiStats = {Speed = 0.62, Handling = 0.8, Stability = 0.75, Hull = 0.5, Divers = 3},
 
-	Weight = 0.4,
+	Mass = 650,
 	Draft = 0.45,
 	MaxSubmerge = 1.6,
 	HeaveDamping = 0.6,
@@ -243,7 +243,7 @@ C.GullRib = {
 	-- engines (2026-12-29, BoatFeel): the loop plays 0.75x EnginePitch at idle .. 1.25x flat out; EngineStart = the Sfx role of
 	-- the start; Exhaust = where the smoke comes out (Root space). The small boats putt on an antique motor's sputtering idle.
 	EngineSound = "rbxassetid://9112919458", EnginePitch = 1.25, EngineVolume = 0.95, EngineStart = "EngineCord",
-	Exhaust = Vector3.new(0, 1.2, 8.4),
+	Exhaust = Vector3.new(-0.18, -0.1, 8.3),
 
 	DragLin = 0.12, DragQuad = 0.017,
 	LatLin = 1.8, LatQuad = 0.75,   -- the tubes and the deep-V bottom grip: it carves, a little skid at full lock
@@ -312,9 +312,9 @@ C.GullRib = {
 	FloorY = -0.12,
 	BowPoint = Vector3.new(-0.48, 1.28, -6.48),
 	RestHeight = 0.45,
-	HullWidths = {3.32, 3.32, 3.32, 3.32, 3.32, 3.32, 3.27, 2.69, 0.3},
-	HullWaterline = {2.84, 2.91, 2.91, 2.91, 2.91, 2.91, 2.81, 0.78, 0},
-	WaterBow = 0.91,
+	HullWidths = {2.9, 2.939, 2.96, 2.96, 2.96, 2.949, 2.863, 2.105, 0.14},
+	HullWaterline = {2.77, 2.772, 2.809, 2.806, 2.802, 2.774, 2.429, 0.595, 0},
+	WaterBow = 0.88,
 }
 
 -- Tin Dinghy (Tier 1): a small lapstrake aluminium tinnie with a little tiller outboard. Light and quick to turn,
@@ -322,14 +322,14 @@ C.GullRib = {
 C.TinDinghy = {
 	DisplayName = "Tin Dinghy",
 	Class = "Dinghy",
-	Description = "A small dented tinnie with a little tiller outboard. Light, nimble and a bit twitchy: the cheapest way to stop rowing.",
+	Description = "An old ship's tender of riveted zinc, dented by every quay in the harbour. Light, nimble and a bit twitchy: the cheapest way to stop rowing.",
 	Storage = 8,
 	Order = 10,
 	Drive = "Motor",
 	RigName = "Tiller outboard", RigSub = "Steer with the tiller",
 	UiStats = {Speed = 0.44, Handling = 0.75, Stability = 0.4, Hull = 0.35, Divers = 2},
 
-	Weight = 0.33,
+	Mass = 350,
 	Draft = 0.45,
 	MaxSubmerge = 1.4,
 	HeaveDamping = 0.5,
@@ -342,7 +342,7 @@ C.TinDinghy = {
 	PlaneSpeed = 12, PlaneTrim = 5, PlaneLift = 0.06, PlaneDrag = 0.2,
 	EngineYaw = 0.35, EngineYawPos = 0.1, PropSpin = 34,   -- the tiller only swings 0.1 rad toward the driver (R6 reach)
 	EngineSound = "rbxassetid://9112919458", EnginePitch = 1.45, EngineVolume = 0.8, EngineStart = "EngineCord",   -- a small motor: higher, thinner
-	Exhaust = Vector3.new(0, 0.9, 7),
+	Exhaust = Vector3.new(-0.16, -0.22, 6.99),
 
 	DragLin = 0.16, DragQuad = 0.03,
 	LatLin = 1.5, LatQuad = 0.6,
@@ -411,9 +411,9 @@ C.TinDinghy = {
 	FloorY = -0.52,
 	BowPoint = Vector3.new(-0.24, 1.2, -5.8),
 	RestHeight = 0.45,
-	HullWidths = {2.24, 2.35, 2.439, 2.491, 2.479, 2.247, 1.756, 1.007, 0.1},
-	HullWaterline = {1.487, 1.558, 1.615, 1.649, 1.641, 1.458, 0.934, 0, 0},
-	WaterBow = 0.859,
+	HullWidths = {2.12, 2.254, 2.333, 2.368, 2.345, 2.245, 1.787, 1.043, 0.08},
+	HullWaterline = {1.531, 1.672, 1.777, 1.752, 1.771, 1.607, 1.042, 0, 0},
+	WaterBow = 0.867,
 }
 
 -- Crab Smack (Tier 1): a stout wooden crabber with an inboard diesel and a wheelhouse. Slow to get going, slow to turn,
@@ -428,7 +428,7 @@ C.CrabSmack = {
 	RigName = "Inboard diesel", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.42, Handling = 0.4, Stability = 0.85, Hull = 0.75, Divers = 3},
 
-	Weight = 0.55,
+	Mass = 1500,
 	Draft = 0.45,
 	MaxSubmerge = 1.8,
 	HeaveDamping = 0.7,       -- a heavy displacement hull: no slapping
@@ -441,7 +441,7 @@ C.CrabSmack = {
 	EngineYaw = 0.5, EngineYawPos = 0.5, PropSpin = 18,   -- the rudder swings ~30 degrees; a big slow prop
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.95, EngineVolume = 0.6, EngineStart = "EngineDiesel",   -- diesel fishing boat loop
-	Exhaust = Vector3.new(1.5, 7.8, 1),
+	Exhaust = Vector3.new(-1.08, 8.2, 0.6),
 
 	DragLin = 0.12, DragQuad = 0.02,
 	LatLin = 2.2, LatQuad = 0.9,     -- a deep keel: it never slides
@@ -511,24 +511,24 @@ C.CrabSmack = {
 	FloorY = 1.2,
 	BowPoint = Vector3.new(-0.4, 2.6, -7.8),
 	RestHeight = 0.45,
-	HullWidths = {2.852, 3.034, 3.174, 3.238, 3.24, 3.038, 2.43, 1.417, 0.14},
-	HullWaterline = {2.131, 2.662, 2.845, 2.902, 2.902, 2.704, 2.062, 0.411, 0},
-	WaterBow = 0.879,
+	HullWidths = {2.808, 3.053, 3.206, 3.26, 3.26, 3.024, 2.424, 1.503, 0.12},
+	HullWaterline = {2.177, 2.55, 2.703, 2.758, 2.757, 2.366, 1.462, 0.098, 0},
+	WaterBow = 0.875,
 }
 
 -- Jon Skiff (Tier 2): a flat riveted aluminium jon boat with a square bow, a side console and a wheel. Flat bottom: it
 -- turns quickly but slides through the turn (low LatLin), leans little, slaps over chop.
 C.JonSkiff = {
-	DisplayName = "Jon Skiff",
+	DisplayName = "Mud Skiff",
 	Class = "Skiff",
-	Description = "A flat riveted jon boat with a square bow and a side console. Quick off the mark and quick to turn, though it slides through every corner.",
+	Description = "A flat tarred punt with a square bow and a wheel on a boarded stand. Quick off the mark and quick to turn, though it slides through every corner.",
 	Storage = 20,
 	Order = 40,
 	Drive = "Motor",
-	RigName = "Side console", RigSub = "Steer with the wheel",
+	RigName = "Steering stand", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.56, Handling = 0.7, Stability = 0.6, Hull = 0.55, Divers = 3},
 
-	Weight = 0.42,
+	Mass = 500,
 	Draft = 0.45,
 	MaxSubmerge = 1.6,
 	HeaveDamping = 0.55,      -- the flat bottom slaps over chop
@@ -542,7 +542,7 @@ C.JonSkiff = {
 	EngineYaw = 0.35, EngineYawPos = 0.35, PropSpin = 30,              -- remote steering: no tiller in the way
 	WheelTurn = 1.0,          -- rad of wheel at full lock: the hands ride the rim, so keep it small for the rigid R6 arms
 	EngineSound = "rbxassetid://9112919555", EnginePitch = 1.15, EngineVolume = 0.9, EngineStart = "EngineCord",
-	Exhaust = Vector3.new(0, 1.1, 9.3),
+	Exhaust = Vector3.new(-0.21, -0.02, 9.23),
 
 	DragLin = 0.13, DragQuad = 0.02,
 	LatLin = 1.1, LatQuad = 0.45,   -- no keel to speak of: it skids
@@ -611,9 +611,9 @@ C.JonSkiff = {
 	FloorY = -0.4,
 	BowPoint = Vector3.new(-1.2, 1.12, -7.8),
 	RestHeight = 0.45,
-	HullWidths = {3.16, 3.16, 3.16, 3.16, 3.16, 3.143, 2.981, 2.767, 2.521},
-	HullWaterline = {2.817, 2.817, 2.817, 2.817, 2.817, 2.8, 2.633, 2.302, 0},
-	WaterBow = 0.899,
+	HullWidths = {3, 3.032, 3.062, 3.072, 3.068, 3.06, 2.937, 2.702, 2.4},
+	HullWaterline = {2.771, 2.806, 2.839, 2.852, 2.849, 2.839, 2.709, 2.453, 0},
+	WaterBow = 0.92,
 }
 
 -- Dart Runabout (Tier 2): a low red deep-V sport boat with a sterndrive. Hardest acceleration so far, fast, light at
@@ -621,14 +621,14 @@ C.JonSkiff = {
 C.DartRunabout = {
 	DisplayName = "Dart Runabout",
 	Class = "Runabout",
-	Description = "A low red runabout with a long white foredeck and a wraparound screen. It jumps out of the hole and flies, but the tail is light in the turns.",
+	Description = "A low mahogany speedboat with a long planked foredeck and worn leather seats. It jumps out of the hole and flies, but the tail is light in the turns.",
 	Storage = 24,
 	Order = 60,
 	Drive = "Motor",
 	RigName = "Sterndrive", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.76, Handling = 0.6, Stability = 0.5, Hull = 0.6, Divers = 3},
 
-	Weight = 0.4,
+	Mass = 800,
 	Draft = 0.45,
 	MaxSubmerge = 1.8,
 	HeaveDamping = 0.6,
@@ -642,7 +642,7 @@ C.DartRunabout = {
 	EngineYaw = 0.3, EngineYawPos = 0.3, PropSpin = 36,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.72, EngineVolume = 0.5, EngineStart = "EngineCrank",   -- the fast boats keep the outboard loop, deep
-	Exhaust = Vector3.new(1.6, 0.5, 9.3),
+	Exhaust = Vector3.new(1.72, 0.86, 9.64),
 
 	DragLin = 0.12, DragQuad = 0.016,
 	LatLin = 1.0, LatQuad = 0.4,     -- the tail slides
@@ -711,24 +711,24 @@ C.DartRunabout = {
 	FloorY = -0.08,
 	BowPoint = Vector3.new(-0.6, 2, -8),
 	RestHeight = 0.45,
-	HullWidths = {3.2, 3.253, 3.29, 3.3, 3.143, 2.677, 1.98, 1.082, 0.12},
-	HullWaterline = {2.884, 2.93, 2.962, 2.971, 2.835, 2.425, 1.295, 0.06, 0},
-	WaterBow = 0.874,
+	HullWidths = {3.08, 3.161, 3.208, 3.208, 3.095, 2.788, 2.231, 1.343, 0.1},
+	HullWaterline = {2.841, 2.929, 2.974, 2.943, 2.76, 2.321, 1.591, 0.386, 0},
+	WaterBow = 0.89,
 }
 
 -- Lagoon Bowrider (Tier 2): the roomy teal family bowrider. Five seats (open bow lounge), steady and comfortable: it
 -- holds its line, leans little and turns at a sensible rate; not as quick off the mark as the Dart.
 C.LagoonBowrider = {
-	DisplayName = "Lagoon Bowrider",
-	Class = "Bowrider",
-	Description = "A roomy teal family boat with an open bow lounge, a walk-through windscreen and a swim platform. Steady, comfortable, and it holds its line.",
+	DisplayName = "Lagoon Launch",
+	Class = "Launch",
+	Description = "A roomy old picnic and ferry launch with benches in the open bow, a walk-through between the consoles and a bit of awning aft. Steady, comfortable, and it holds its line.",
 	Storage = 28,
 	Order = 70,
 	Drive = "Motor",
 	RigName = "Sterndrive", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.68, Handling = 0.62, Stability = 0.8, Hull = 0.72, Divers = 5},
 
-	Weight = 0.45,
+	Mass = 1200,
 	Draft = 0.45,
 	MaxSubmerge = 1.9,
 	HeaveDamping = 0.65,
@@ -742,7 +742,7 @@ C.LagoonBowrider = {
 	EngineYaw = 0.3, EngineYawPos = 0.3, PropSpin = 32,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://9112919271", EnginePitch = 1.2, EngineVolume = 1, EngineStart = "EngineCrank",   -- an old six, smooth with a rattle
-	Exhaust = Vector3.new(2, 0.6, 11.4),
+	Exhaust = Vector3.new(2.2, 0.96, 11.6),
 
 	DragLin = 0.12, DragQuad = 0.018,
 	LatLin = 1.6, LatQuad = 0.65,    -- holds its line
@@ -816,9 +816,9 @@ C.LagoonBowrider = {
 	FloorY = 0.08,
 	BowPoint = Vector3.new(-0.48, 2.6, -10),
 	RestHeight = 0.45,
-	HullWidths = {3.92, 3.963, 3.992, 4, 3.958, 3.546, 2.736, 1.549, 0.16},
-	HullWaterline = {3.42, 3.457, 3.483, 3.49, 3.435, 2.902, 1.531, 0, 0},
-	WaterBow = 0.844,
+	HullWidths = {3.76, 3.894, 3.937, 3.94, 3.913, 3.666, 2.965, 1.798, 0.12},
+	HullWaterline = {3.383, 3.569, 3.64, 3.636, 3.594, 3.212, 2.153, 0, 0},
+	WaterBow = 0.87,
 }
 
 -- Tidewalker (Tier 3): a white walkaround hardtop fisher after the user's reference photo. Twin outboards (EngineP /
@@ -827,14 +827,14 @@ C.LagoonBowrider = {
 C.Tidewalker = {
 	DisplayName = "Tidewalker",
 	Class = "Walkaround",
-	Description = "A white walkaround fishing boat with a hardtop, a cuddy, side decks to the bow, rod racks, a livewell and twin outboards. Rock steady in rough water.",
+	Description = "A broad old offshore boat with a high bow, a wheelhouse open at the back and room to fight a fish. Two brass outboards push her, and rough water hardly moves her.",
 	Storage = 36,
 	Order = 80,
 	Drive = "Motor",
 	RigName = "Twin Outboards", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.72, Handling = 0.58, Stability = 0.92, Hull = 0.85, Divers = 5},
 
-	Weight = 0.5,
+	Mass = 4000,
 	Draft = 0.5,
 	MaxSubmerge = 2.2,
 	HeaveDamping = 0.8,       -- a deep, heavy hull: chop barely moves it
@@ -848,7 +848,7 @@ C.Tidewalker = {
 	EngineYaw = 0.3, EngineYawPos = 0.3, PropSpin = 32,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://9112750448", EnginePitch = 1.05, EngineVolume = 0.6, EngineStart = "EngineDiesel",   -- a working boat: the diesel, a little quicker than the Smack's
-	Exhaust = Vector3.new(1.6, 1.6, 16.4),
+	Exhaust = Vector3.new(-1.9, -0.3, 16.3),
 
 	DragLin = 0.12, DragQuad = 0.018,
 	LatLin = 1.8, LatQuad = 0.7,     -- deep V + long keel: tracks straight
@@ -903,7 +903,7 @@ C.Tidewalker = {
 	PushAccel = 2.0,
 	PushReach = 2.6,
 	BoardReach = 2.8,
-	DeckJumpClear = 3.4,      -- the gunwale stands ~3.2 studs above the Root
+	DeckJumpClear = 3.6,      -- the gunwale stands ~3.2 studs above the Root
 	DeckLandX = 2.6, DeckLandZ = 6.5,   -- lands in the cockpit beside the cooler (or on a side deck from the bow)
 	MaxLean = 0.3,
 	MaxSpeed = 46,
@@ -920,12 +920,13 @@ C.Tidewalker = {
 		Vector3.new(-1.96, -0.8, -10.4), Vector3.new(1.96, -0.8, -10.4),
 	},
 	Length = 28, Beam = 9.5,
-	FloorY = 0.4,
+	FloorY = 0.4,   HoldY = -1.2,   -- the cabin sole: the sea is kept below it
+
 	BowPoint = Vector3.new(0, 4.61, -14.48),
 	RestHeight = 0.5,
-	HullWidths = {4.522, 4.667, 4.752, 4.76, 4.76, 4.628, 3.82, 2.277, 0.2},
-	HullWaterline = {4.012, 4.135, 4.208, 4.213, 4.207, 3.45, 1.268, 0, 0},
-	WaterBow = 0.799,
+	HullWidths = {4.32, 4.601, 4.699, 4.728, 4.728, 4.659, 4.156, 2.831, 0.195},
+	HullWaterline = {3.793, 4.117, 4.257, 4.277, 4.134, 3.669, 1.908, 0, 0},
+	WaterBow = 0.827,
 }
 
 -- Stormdart (Tier 3): a long, low stepped-hull sport boat, graphite with a yellow lightning stripe, twin black
@@ -934,14 +935,14 @@ C.Tidewalker = {
 C.Stormdart = {
 	DisplayName = "Stormdart",
 	Class = "Sport",
-	Description = "A long, low stepped-hull sport boat with twin outboards and racing bolsters. The fastest thing on the water below the yachts - give it room to turn.",
+	Description = "A long black boat that used to carry rum at night. Two big outboards, two standing bolsters and a bench. Give her room to turn.",
 	Storage = 40,
 	Order = 90,
 	Drive = "Motor",
 	RigName = "Twin Outboards", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.92, Handling = 0.5, Stability = 0.55, Hull = 0.7, Divers = 3},
 
-	Weight = 0.42,
+	Mass = 3000,
 	Draft = 0.45,
 	MaxSubmerge = 1.8,
 	HeaveDamping = 0.6,
@@ -955,7 +956,7 @@ C.Stormdart = {
 	EngineYaw = 0.28, EngineYawPos = 0.28, PropSpin = 40,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://123587345104059", EnginePitch = 0.62, EngineVolume = 0.6, EngineStart = "EngineCrank",   -- the deepest of the fast ones
-	Exhaust = Vector3.new(0, 1.6, 16.8),
+	Exhaust = Vector3.new(2.94, 3.35, 18.2),
 
 	DragLin = 0.10, DragQuad = 0.0106,
 	LatLin = 0.9, LatQuad = 0.35,    -- the tail slides
@@ -1028,9 +1029,9 @@ C.Stormdart = {
 	FloorY = 0,
 	BowPoint = Vector3.new(-0.4, 2.562, -13.2),
 	RestHeight = 0.45,
-	HullWidths = {3.986, 4.14, 4.231, 4.24, 4.062, 3.437, 2.52, 1.365, 0.12},
-	HullWaterline = {2.964, 3.079, 3.146, 3.153, 2.938, 1.906, 0.459, 0, 0},
-	WaterBow = 0.784,
+	HullWidths = {3.92, 4.117, 4.172, 4.179, 3.96, 3.368, 2.486, 1.535, 0.12},
+	HullWaterline = {3.24, 3.438, 3.51, 3.497, 3.162, 2.187, 0.552, 0, 0},
+	WaterBow = 0.765,
 }
 
 -- Harbour Cruiser (Tier 3): a sand-and-white express cruiser with a deckhouse (cabin below), a radar arch, a U lounge
@@ -1039,14 +1040,14 @@ C.Stormdart = {
 C.HarbourCruiser = {
 	DisplayName = "Harbour Cruiser",
 	Class = "Cruiser",
-	Description = "A roomy express cruiser with a cabin, a radar arch, a lounge round a teak table, a wet bar and a swim platform. Twin inboard diesels: smooth and steady with six aboard.",
+	Description = "The old harbour pilot's boat, with a dry wheelhouse, a stove and a table for the crew. Twin engines and room for six; she stays steady when it blows.",
 	Storage = 48,
 	Order = 100,
 	Drive = "Motor",
 	RigName = "Twin Inboards", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.78, Handling = 0.5, Stability = 0.95, Hull = 0.92, Divers = 6},
 
-	Weight = 0.55,
+	Mass = 7000,
 	Draft = 0.55,
 	MaxSubmerge = 2.4,
 	HeaveDamping = 0.85,      -- the heaviest hull on the ladder so far: it rides over chop
@@ -1060,7 +1061,7 @@ C.HarbourCruiser = {
 	EngineYaw = 0.45, EngineYawPos = 0.45, PropSpin = 24,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.85, EngineVolume = 0.6, EngineStart = "EngineDiesel",   -- the diesel loop, deeper than the Smack
-	Exhaust = Vector3.new(3, 1, 17.3),
+	Exhaust = Vector3.new(0, 8.6, -1.3),
 
 	DragLin = 0.12, DragQuad = 0.018,
 	LatLin = 2.0, LatQuad = 0.8,
@@ -1119,8 +1120,8 @@ C.HarbourCruiser = {
 	BoardReach = 4.0,         -- the swim platform sticks out 2.4 studs past the transom
 	DeckJumpClear = 5.0,      -- over the cockpit sides (~3.6) and the aft bench back (4.2) from the platform; tested from the
 	                          -- side and the stern
-	BoardZMin = 3,            -- only beside the cockpit / off the stern: beside the deckhouse the lift bounced off the rails
-	DeckLandX = 3.2, DeckLandZ = 4.5, DeckLandZ0 = 9,   -- always lands in the open cockpit, never on the deckhouse
+	BoardZMin = 9,            -- only beside the cockpit / off the stern: beside the deckhouse the lift bounced off the rails
+	DeckLandX = 2.6, DeckLandZ = 2.5, DeckLandZ0 = 11,   -- always lands in the open cockpit, never on the deckhouse
 	MaxLean = 0.28,
 	MaxSpeed = 48,
 	MaxVertSpeed = 22,
@@ -1137,12 +1138,13 @@ C.HarbourCruiser = {
 		Vector3.new(-1.76, -0.8, -13.2), Vector3.new(1.76, -0.8, -13.2),
 	},
 	Length = 34, Beam = 11,
-	FloorY = 1.0,
+	FloorY = 1.0,   HoldY = -0.8,   -- the cabin sole: the sea is kept below it
+
 	BowPoint = Vector3.new(0, 4.742, -17.68),
 	RestHeight = 0.55,
-	HullWidths = {5.225, 5.392, 5.491, 5.5, 5.5, 5.105, 4.026, 2.316, 0.2},
-	HullWaterline = {4.656, 4.8, 4.885, 4.893, 4.825, 4.077, 1.904, 0, 0},
-	WaterBow = 0.829,
+	HullWidths = {5.224, 5.392, 5.492, 5.498, 5.5, 5.104, 4.026, 2.316, 0.261},
+	HullWaterline = {4.106, 4.738, 5.04, 5.092, 5.015, 4.221, 2.399, 0, 0},
+	WaterBow = 0.827,
 }
 
 -- Gilt Launch (Tier 3): an original varnished-mahogany launch with gold trim - ivory boot stripe, gold sheer line and
@@ -1151,14 +1153,14 @@ C.HarbourCruiser = {
 C.GiltLaunch = {
 	DisplayName = "Gilt Launch",
 	Class = "Launch",
-	Description = "A varnished mahogany launch with gold trim, two leather cockpits, brass fittings and a single inboard. Quick off the mark, and it turns exactly where you point it.",
+	Description = "A dark walnut launch with two leather cockpits and old brass, the richest small boat in the harbour. She is quick, and goes exactly where you point her.",
 	Storage = 52,
 	Order = 110,
 	Drive = "Motor",
 	RigName = "Inboard", RigSub = "Steer with the wheel",
 	UiStats = {Speed = 0.86, Handling = 0.92, Stability = 0.75, Hull = 0.82, Divers = 5},
 
-	Weight = 0.45,
+	Mass = 3500,
 	Draft = 0.45,
 	MaxSubmerge = 1.9,
 	HeaveDamping = 0.7,
@@ -1172,7 +1174,7 @@ C.GiltLaunch = {
 	EngineYaw = 0.5, EngineYawPos = 0.5, PropSpin = 34,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://9112919271", EnginePitch = 1.05, EngineVolume = 1.05, EngineStart = "EngineCrank",   -- the old six again, lower
-	Exhaust = Vector3.new(2, 0.7, 15.3),
+	Exhaust = Vector3.new(1.36, 0.14, 15.5),
 
 	DragLin = 0.10, DragQuad = 0.010,     -- 0.012 topped out ~41 (air drag, Windage·v², is not in the formula)
 	LatLin = 2.2, LatQuad = 0.9,     -- long straight keel: it grips, never slides
@@ -1248,9 +1250,9 @@ C.GiltLaunch = {
 	FloorY = 0,
 	BowPoint = Vector3.new(0, 2.751, -14.88),
 	RestHeight = 0.45,
-	HullWidths = {3.96, 4.228, 4.385, 4.4, 4.279, 3.61, 2.627, 1.411, 0.12},
-	HullWaterline = {3.271, 3.631, 3.803, 3.811, 3.6, 2.94, 2.005, 0.363, 0},
-	WaterBow = 0.894,
+	HullWidths = {3.84, 4.232, 4.371, 4.39, 4.268, 3.653, 2.677, 1.544, 0.12},
+	HullWaterline = {2.598, 3.58, 3.806, 3.825, 3.614, 2.845, 1.705, 0.116, 0},
+	WaterBow = 0.875,
 }
 
 -- Moonrise Flybridge (Tier 4): an original midnight-blue flybridge yacht - moon-silver boot, sheer and rub stripes, crescent
@@ -1258,16 +1260,16 @@ C.GiltLaunch = {
 -- swim platform, stairs up the starboard side to a flybridge helm and lounge under a hardtop. Twin inboards
 -- (RudderP/S, PropP/S). Character: the first yacht - steady, roomy (8 aboard), quick for its size, slow to turn.
 C.MoonriseFly = {
-	DisplayName = "Moonrise Flybridge",
+	DisplayName = "Moonrise Steam Yacht",
 	Class = "Yacht",
-	Description = "A midnight-blue flybridge yacht: a cockpit lounge and swim platform, stairs up to a flybridge helm and lounge under a hardtop, and twin inboards. Steady in a swell, quick for its size, room for eight.",
+	Description = "An old two-deck steam yacht in faded midnight blue, with a panelled saloon, a stern lounge and stairs up to the wheel under a canvas awning. Steady in a swell, quick for its size, room for eight.",
 	Storage = 80,
 	Order = 130,
 	Drive = "Motor",
-	RigName = "Twin Inboards", RigSub = "Steer from the flybridge",
+	RigName = "Twin Screws", RigSub = "Steer from the upper deck",
 	UiStats = {Speed = 0.84, Handling = 0.45, Stability = 0.97, Hull = 0.95, Divers = 8},
 
-	Weight = 0.7,
+	Mass = 18000,
 	Draft = 0.6,
 	MaxSubmerge = 2.8,
 	HeaveDamping = 0.9,       -- a big hull: it rides over chop
@@ -1281,7 +1283,7 @@ C.MoonriseFly = {
 	EngineYaw = 0.45, EngineYawPos = 0.45, PropSpin = 24,
 	WheelTurn = 1.0,
 	EngineSound = "rbxassetid://9112750448", EnginePitch = 0.78, EngineVolume = 0.65, EngineStart = "EngineDiesel",   -- the diesel loop, a touch deeper
-	Exhaust = Vector3.new(4.5, 0.9, 23.3),
+	Exhaust = Vector3.new(0, 21.4, 6.8),
 
 	DragLin = 0.12, DragQuad = 0.011,     -- 0.013 measured 39.2 into a 13-stud wind, no faster than the Cruiser
 	LatLin = 2.0, LatQuad = 0.8,
@@ -1363,12 +1365,13 @@ C.MoonriseFly = {
 		Vector3.new(-2.68, -0.8, -19.2), Vector3.new(2.68, -0.8, -19.2),
 	},
 	Length = 48, Beam = 15,
-	FloorY = 1.4,
+	FloorY = 1.4,   HoldY = -1.28,   -- the cabin sole: the sea is kept below it
+
 	BowPoint = Vector3.new(0, 5.95, -25.68),
 	RestHeight = 0.6,
-	HullWidths = {7.05, 7.324, 7.485, 7.5, 7.5, 7.082, 5.647, 3.272, 0.2},
-	HullWaterline = {6.242, 6.478, 6.617, 6.63, 6.625, 5.811, 2.556, 0, 0},
-	WaterBow = 0.824,
+	HullWidths = {7.04, 7.32, 7.48, 7.5, 7.48, 7.08, 5.68, 3.4, 0.776},
+	HullWaterline = {6.1, 6.345, 6.872, 6.931, 6.878, 6.012, 4.05, 1.785, 0},
+	WaterBow = 0.955,
 }
 
 -- Saltwind Sloop (Tier 4): an original cruising sloop - salt-white hull, storm-teal stripes, red antifouling; a low
@@ -1380,7 +1383,7 @@ C.MoonriseFly = {
 C.SaltwindSloop = {
 	DisplayName = "Saltwind Sloop",
 	Class = "Yacht",
-	Description = "A cruising sloop with a teak cockpit, a pedestal wheel and a teal sprayhood. The saildrive pushes her steadily; turn the mainsail with Q and E until the wind lifts it, and she passes boats twice her size.",
+	Description = "An old pilot cutter with a gaff mainsail and a small engine under the bridge deck. Turn the sail with Q and E until the wind fills it, and she leaves bigger boats behind.",
 	Storage = 60,
 	Order = 120,
 	Drive = "Motor",
@@ -1389,7 +1392,7 @@ C.SaltwindSloop = {
 	SailBonus = 1.9,          -- 1.65 measured 36.8 on a reach in an 11-stud wind (25.7 into it); 1.9: 40.3. In a gale the formula
 	                          -- gives ~56, but BoatPhysics clamps the speed to MaxSpeed (43) every step, under the seize line (53.75)
 
-	Weight = 0.6,
+	Mass = 9000,
 	Draft = 0.55,
 	MaxSubmerge = 2.4,
 	HeaveDamping = 0.8,
@@ -1402,7 +1405,7 @@ C.SaltwindSloop = {
 	EngineYaw = 0.5, EngineYawPos = 0.5, PropSpin = 20,
 	WheelTurn = 1.1,
 	EngineSound = "rbxassetid://9112919458", EnginePitch = 1.05, EngineVolume = 0.55, EngineStart = "EngineCrank",   -- a small quiet auxiliary
-	Exhaust = Vector3.new(1.4, 0.9, 19.2),
+	Exhaust = Vector3.new(3.04, 0.6, 18.6),
 
 	DragLin = 0.12, DragQuad = 0.011,     -- displacement hull: no planing
 	LatLin = 2.4, LatQuad = 0.9,          -- the fin keel holds her against leeway
@@ -1483,12 +1486,13 @@ C.SaltwindSloop = {
 		Vector3.new(-1.88, -0.8, -15.2), Vector3.new(1.88, -0.8, -15.2),
 	},
 	Length = 38, Beam = 11,
-	FloorY = 0.88,
+	FloorY = 0.88,   HoldY = -1.6,   -- the cabin sole: the sea is kept below it
+
 	BowPoint = Vector3.new(0, 3.4, -19.72),
 	RestHeight = 0.5,
-	HullWidths = {4.73, 5.093, 5.37, 5.496, 5.5, 5.143, 4.037, 2.304, 0.12},
-	HullWaterline = {1.978, 3.924, 4.728, 4.839, 4.788, 4.307, 2.122, 0, 0},
-	WaterBow = 0.819,
+	HullWidths = {4.52, 5.091, 5.37, 5.48, 5.5, 5.145, 4.036, 2.3, 0.199},
+	HullWaterline = {0, 3.49, 4.449, 4.756, 4.779, 4.164, 2.532, 0, 0},
+	WaterBow = 0.863,
 }
 
 -- Stormwall Explorer (Tier 4): an original steel expedition yacht - storm-green hull, black boot stripe over oxblood
@@ -1499,14 +1503,14 @@ C.SaltwindSloop = {
 C.StormwallExplorer = {
 	DisplayName = "Stormwall Explorer",
 	Class = "Yacht",
-	Description = "A steel expedition yacht built for the storm wall: an open working deck, a tender and crane on the boat deck, and a pilothouse with a ship's wheel. Heavy, slow to turn, steady in any sea. Room for ten.",
+	Description = "A heavy old expedition steamer, iron-plated and riveted to push into the storm wall, with a working aft deck, a derrick, a tender and a pilothouse up top. Slow to turn, steady in any sea, room for ten.",
 	Storage = 100,
 	Order = 140,
 	Drive = "Motor",
-	RigName = "Twin Inboards", RigSub = "Steer from the pilothouse",
+	RigName = "Twin Screws", RigSub = "Steer from the pilothouse",
 	UiStats = {Speed = 0.8, Handling = 0.36, Stability = 1.0, Hull = 1.0, Divers = 10},
 
-	Weight = 0.8,
+	Mass = 45000,
 	Draft = 0.65,
 	MaxSubmerge = 3.0,
 	HeaveDamping = 1.0,       -- the heaviest hull yet: it shoulders through chop
@@ -1521,7 +1525,7 @@ C.StormwallExplorer = {
 	EngineYaw = 0.45, EngineYawPos = 0.45, PropSpin = 20,
 	WheelTurn = 0.9,
 	EngineSound = "rbxassetid://9112889042", EnginePitch = 0.62, EngineVolume = 0.6, EngineStart = "EngineSteam",   -- a steam engine's chuff, slowed to a thump
-	Exhaust = Vector3.new(0, 21, -5),
+	Exhaust = Vector3.new(0, 21.84, 2.4),
 
 	DragLin = 0.12, DragQuad = 0.011,
 	LatLin = 2.2, LatQuad = 0.9,
@@ -1608,9 +1612,9 @@ C.StormwallExplorer = {
 	FloorY = 2.2,
 	BowPoint = Vector3.new(0, 8.6, -33.8),
 	RestHeight = 0.6,
-	HullWidths = {8.075, 8.334, 8.486, 8.5, 8.5, 8.442, 7.046, 4.17, 0.24},
-	HullWaterline = {7.207, 7.435, 7.57, 7.582, 7.579, 7.509, 5.816, 3.018, 0},
-	WaterBow = 0.92,
+	HullWidths = {8.2, 8.359, 8.48, 8.495, 8.5, 8.5, 7.713, 5.18, 1.374},
+	HullWaterline = {7.2, 7.713, 8.159, 8.172, 8.121, 7.777, 6.259, 2.622, 0},
+	WaterBow = 0.919,
 }
 
 -- self-check: every motor boat tops out below its MaxSpeed (the server seizes a boat faster than 1.25 x MaxSpeed)

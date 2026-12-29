@@ -1,6 +1,6 @@
 -- BoatMenu: the Shipwright (ScreenGui "BoatMenu", root frame "Shipwright"). Title and tabs on top, the boat on a stage
--- with plain labels pointing at its parts (rig, lantern, seats, anchor), a list on the right, details and the one action
--- below. Only real systems are shown (no durability, storage or invented upgrades):
+-- with plain labels pointing at its parts (rig, lantern, fish chest, anchor), a list on the right, details and the one action
+-- below. Only real systems are shown (no durability or invented upgrades):
 --   Boats     every boat you own or can buy (EconomyConfig.Boats): launch / recall (BoatRequest), the bell boat
 --             (BoatRequest "Equip" on picking an owned boat), buying (EconomyRequest "BuyBoat", only at a boat seller:
 --             the server checks the distance, the menu just says where to go)
@@ -18,6 +18,7 @@ local BoatsRS = RS:WaitForChild("Boats")
 local Configs = require(BoatsRS:WaitForChild("BoatConfig"))
 local Request = BoatsRS:WaitForChild("BoatRequest")
 local Previews = BoatsRS:WaitForChild("Previews")
+local BoatFX = require(BoatsRS:WaitForChild("BoatFX")) :: any
 local UI = require(RS:WaitForChild("UITheme"))
 local Econ = require(RS:WaitForChild("EconomyConfig"))
 local Gear = require(RS:WaitForChild("GearConfig"))
@@ -131,9 +132,6 @@ local vp = new("ViewportFrame", stage, { Name = "Preview", BackgroundTransparenc
 	Ambient = Color3.fromRGB(205, 195, 180), LightColor = Color3.fromRGB(255, 236, 200), LightDirection = Vector3.new(-0.55, -1, -0.35) })
 local vcam = new("Camera", vp, { FieldOfView = 30 })
 vp.CurrentCamera = vcam
--- a dark sea-coloured plate just under the keel (a waterline disc cut through the hull and showed inside the boat)
-local water = new("Part", vp, { Name = "Floor", Shape = Enum.PartType.Cylinder, Anchored = true, Color = Color3.fromRGB(34, 60, 70), Material = Enum.Material.SmoothPlastic,
-	Size = Vector3.new(0.1, 30, 30) })
 
 -- drag to rotate (mouse or touch) over the open stage
 local dragPad = new("TextButton", stage, { Name = "DragPad", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6),
@@ -163,7 +161,7 @@ end
 callout("Lantern", 20, TOP_Y, "L")
 callout("Anchor", 20, LOW_Y, "L")
 callout("Rig", SW - 20 - CW, TOP_Y, "R")
-callout("Seats", SW - 20 - CW, LOW_Y, "R")
+callout("Storage", SW - 20 - CW, LOW_Y, "R")
 -- (a phone: four labels would cover the boat; their values go in one line along the foot of the stage, see renderCallouts)
 local specs = PHONE and UI.Label(stage, "", 15, C.soft, F.Body, { Name = "Specs", Position = UDim2.new(0, 10, 1, -26), Size = UDim2.new(1, -20, 0, 18),
 	TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3 }) or nil
@@ -262,11 +260,11 @@ end
 
 -- ================================================================ bottom left: about the selection
 -- (a phone: the name on top, the bars under it, the words to the right)
-local infoName = UI.Label(info, "", PHONE and 18 or 24, C.cream, F.Title, { Position = UDim2.fromOffset(PHONE and 12 or 20, PHONE and 8 or 16),
-	Size = UDim2.fromOffset(PHONE and 200 or 300, PHONE and 26 or 32), TextTruncate = Enum.TextTruncate.AtEnd })
+local infoName = UI.Label(info, "", PHONE and 18 or 24, C.cream, F.Title, { Position = UDim2.fromOffset(PHONE and 12 or 20, PHONE and 8 or 14),
+	Size = UDim2.fromOffset(PHONE and 200 or 300, PHONE and 26 or 30), TextTruncate = Enum.TextTruncate.AtEnd })
 local bars = {}
-for i = 1, 2 do
-	local f, set = UI.StatBar(info, "", { Position = PHONE and UDim2.fromOffset(12, 40 + (i - 1) * 38) or UDim2.fromOffset(20, 72 + (i - 1) * 48),
+for i = 1, PHONE and 2 or 3 do   -- (a phone has the storage in the line under the boat)
+	local f, set = UI.StatBar(info, "", { Position = PHONE and UDim2.fromOffset(12, 40 + (i - 1) * 38) or UDim2.fromOffset(20, 56 + (i - 1) * 40),
 		Size = UDim2.fromOffset(PHONE and 196 or 290, 32) })
 	-- lihfolk-ignore: findfirstchild-chain (UI.StatBar always makes its label first)
 	bars[i] = { frame = f, set = set, label = f:FindFirstChildWhichIsA("TextLabel") :: TextLabel }
@@ -412,6 +410,23 @@ local function showBoat(bt: string?)
 	m:PivotTo(CFrame.new())
 	m.Parent = vp
 	model = m
+	local cfg, root = Configs[bt], m:GetAttribute("RootFrame") :: CFrame   -- where the boat's own frame lies in the preview
+	-- the lantern on its bow bracket, as BoatServer.rigLantern hangs it
+	local gear = RS:FindFirstChild("GearPreviews")
+	local lamps, arm = gear and gear:FindFirstChild("Lantern"), gear and gear:FindFirstChild("Lantern_Bracket")
+	local lamp = lamps and lamps:FindFirstChild(Gear.Starter.Lantern)
+	if lamp and arm then
+		for _, n in { "Lantern_Metal", "Lantern_Glass", "Lantern_Flame" } do
+			local old = m:FindFirstChild(n, true)
+			if old then old:Destroy() end
+		end
+		local hang, P = root * CFrame.new(cfg.LanternMount), BoatFX.Pieces
+		local l, b, stretch = lamp:Clone(), arm:Clone(), Vector3.new(1, cfg.LanternPostStretch, 1)
+		l:PivotTo(hang * CFrame.new(P.Lantern_Metal.Center))
+		b.Size = P.Lantern_Bracket.Size * stretch
+		b.CFrame = hang * CFrame.Angles(0, math.rad(cfg.LanternBracketYaw), 0) * CFrame.new(P.Lantern_Bracket.Center * stretch) * BoatFX.MeshRot
+		l.Parent, b.Parent = m, m
+	end
 	-- callout targets (preview space: bow towards -X)
 	local hullInst = m:FindFirstChild("Hull", true)
 	local hull = hullInst and hullInst:IsA("BasePart") and hullInst or nil
@@ -422,19 +437,14 @@ local function showBoat(bt: string?)
 		local p = m:FindFirstChild(name, true)
 		return p and p:IsA("BasePart") and p.Position or nil
 	end
-	anchors.Lantern = at("Lantern_Glass") or Vector3.new(hc.X - hs.X * 0.46, top + 0.5, 0)
+	anchors.Lantern = at("Lantern_Glass") or root * cfg.LanternTop
 	anchors.Rig = at("Sail") or at("Oarlock_Port") or at("Engine") or at("EngineS") or at("Wheel") or Vector3.new(hc.X, top, 0)
-	anchors.Seats = Vector3.new(hc.X + hs.X * 0.12, top - 0.5, 0)
+	anchors.Storage = at("Lid") or root * cfg.PassengerSeats[1].Position
 	anchors.Anchor = at("AnchorRing") or Vector3.new(hc.X - hs.X * 0.35, top, 0)
 	for _, n in { "Lantern_Flame", "Lantern_Glass" } do
 		local p = m:FindFirstChild(n, true)
 		if p and p:IsA("BasePart") then table.insert(flameParts, { part = p, color = p.Color }) end
 	end
-	-- the plate sits just under the keel, so nothing pokes through the hull
-	local wy = hc.Y - hs.Y / 2 - 0.08
-	local d = math.max(hs.X, hs.Z) * 1.2
-	water.Size = Vector3.new(0.1, d, d)
-	water.CFrame = CFrame.new(0, wy, 0) * CFrame.Angles(0, 0, math.rad(90))
 	-- frame the boat in the middle of the stage (the callouts take the sides): fit its width and its height
 	local cf, size = m:GetBoundingBox()
 	local tanV = math.tan(math.rad(vcam.FieldOfView / 2))
@@ -446,7 +456,7 @@ local function showBoat(bt: string?)
 	camLook, camDist, zoom, zoomNow = look, dist, 1, 1
 	-- on each side the label whose part sits higher on screen goes on top, so the two leader lines never cross
 	local rest = CFrame.Angles(0, 0.5, 0)
-	for _, pair in { { "Lantern", "Anchor", 20 }, { "Rig", "Seats", SW - 20 - CW } } do
+	for _, pair in { { "Lantern", "Anchor", 20 }, { "Rig", "Storage", SW - 20 - CW } } do
 		local a, b = project(rest * anchors[pair[1]]), project(rest * anchors[pair[2]])
 		local aTop = not (a and b) or a.Y <= b.Y
 		callouts[pair[1]].frame.Position = UDim2.fromOffset(pair[3], aTop and TOP_Y or LOW_Y)
@@ -508,7 +518,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	rise = math.min(rise + dt / 0.7, 1)
 	local e = 1 - (1 - rise) ^ 3   -- ease out: the boat surfaces into place
-	local bob = (math.sin(t * 1.4) + 1) * 0.06 + (1 - e) * 1.6   -- floats just above the plate; settles down onto it on change
+	local bob = (math.sin(t * 1.4) + 1) * 0.06 + (1 - e) * 1.6   -- settles into place on change
 	if math.abs(zoom - zoomNow) > 1e-3 then
 		zoomNow += (zoom - zoomNow) * (1 - math.exp(-dt * 10))
 		vcam.CFrame = CFrame.lookAt(camLook + Vector3.new(0, 0.3, 1).Unit * camDist * zoomNow, camLook)
@@ -541,6 +551,8 @@ end
 local function clearReq() for _, ch in reqBox:GetChildren() do if ch:IsA("TextLabel") then ch:Destroy() end end end
 
 local function setBar(i: number, label: string, frac: number, text: string)
+	if not bars[i] then return end
+	bars[i].frame.Visible = true
 	bars[i].label.Text = label
 	bars[i].set(0, "")
 	task.defer(bars[i].set, frac, text)
@@ -549,7 +561,7 @@ end
 local function fillBoatCard(bt: string, c: Card)
 	local cfg, listing = Configs[bt], Econ.Boats[bt]
 	c.name.Text = cfg.DisplayName or bt
-	c.sub.Text = string.format("%d seats", seatsOf(cfg))
+	c.sub.Text = string.format("%d seats, room for %d fish", seatsOf(cfg), cfg.Storage)
 	c.detail.Text = ""
 	if owns(bt) then
 		setState(c, atSea(bt) and "At sea" or (player:GetAttribute("EquippedBoat") == bt and "Equipped" or "Owned"))
@@ -620,15 +632,17 @@ local function renderCallouts()
 	end
 	local function say(key: string, value: string, sub: string?) callouts[key].value.Text, callouts[key].sub.Text = value, sub or "" end
 	local wind = cfg.SailBonus and string.format("+%d%% in a fair wind", math.floor(cfg.SailBonus * 100 + 0.5)) or nil
-	say("Rig", cfg.Drive == "Motor" and (cfg.RigName or "Engine") or (cfg.SailBonus and "Lugsail" or "Oars"), wind)
+	say("Rig", cfg.Drive == "Motor" and (cfg.RigName or "Engine") or (cfg.SailBonus and "Sail" or "Oars"), wind)
 	say("Lantern", lan.Name, string.format("%d m into the fog", FCfg.Metres(lan.Reach)))
-	say("Seats", string.format("%d seats", seatsOf(cfg)))
+	say("Storage", model and model:GetAttribute("StorageKind") or "Chest", string.format("%d fish", cfg.Storage))
 	say("Anchor", string.format("%d m anchor rope", FCfg.Metres(cfg.AnchorMaxDepth or 70)))
 	if specs then
-		specs.Text = table.concat({ callouts.Rig.value.Text, callouts.Seats.value.Text, callouts.Anchor.value.Text, callouts.Lantern.value.Text }, ", ")
+		specs.Text = table.concat({ callouts.Rig.value.Text, callouts.Storage.sub.Text, callouts.Anchor.value.Text, callouts.Lantern.value.Text }, ", ")
 	end
 end
 
+local MAX_STORAGE = 1
+for _, c in Configs do MAX_STORAGE = math.max(MAX_STORAGE, type(c) == "table" and c.Storage or 0) end
 local function renderBoatPanels()
 	local bt = selBoat
 	local cfg = bt and Configs[bt]
@@ -647,6 +661,8 @@ local function renderBoatPanels()
 	local listing = Econ.Boats[bt]
 	if own then
 		price.Visible = false
+		reqLine(string.format("%d seats", seatsOf(cfg)))
+		if model and model:GetAttribute("Cabin") then reqLine("Cabin below deck") end
 		setAction(loading and (sea and "Recalling" or "Launching") or (sea and "Recall" or "Launch"), loading and "off" or (sea and "plain" or "main"))
 	else
 		local ok, lines = Econ.Check(listing and listing.Req, stats())
@@ -666,6 +682,7 @@ local function renderBoatPanels()
 	end
 	setBar(1, "Speed", ui.Speed or 0, string.format("%d", math.floor((ui.Speed or 0) * 10 + 0.5)))
 	setBar(2, "Handling", ui.Handling or 0, string.format("%d", math.floor((ui.Handling or 0) * 10 + 0.5)))
+	setBar(3, "Storage", cfg.Storage / MAX_STORAGE, string.format("%d fish", cfg.Storage))
 end
 
 local MAX_RANGE, MAX_BRIGHT = 1.6, 1.4
@@ -682,6 +699,7 @@ local function renderLanternPanels()
 	setAction(fitted and "Fitted" or (own and "Fit lantern" or "Locked"), own and not fitted and "main" or "off")
 	setBar(1, "Reach", item.Reach / MAX_RANGE, string.format("%d m", FCfg.Metres(item.Reach)))
 	setBar(2, "Glow", item.Bright / MAX_BRIGHT, string.format("%.1fx", item.Bright))
+	if bars[3] then bars[3].frame.Visible = false end
 end
 
 render = function()
@@ -717,7 +735,7 @@ end
 for name, b in tabButtons do b.Activated:Connect(function() clearMessage(); setPage(name) end) end
 callouts.Lantern.button.Activated:Connect(function() selLantern = fittedLantern(); setPage("Lanterns") end)
 callouts.Rig.button.Activated:Connect(function() setPage("Boats") end)
-callouts.Seats.button.Activated:Connect(function() setPage("Boats") end)
+callouts.Storage.button.Activated:Connect(function() setPage("Boats") end)
 callouts.Anchor.button.Activated:Connect(function() setPage("Boats") end)
 
 -- ================================================================ the action button

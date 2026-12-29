@@ -424,7 +424,7 @@ local function setupBoat(boat)
 		lantern = {a = 0, b = 0, av = 0, bv = 0, acc = Vector3.zero, lastV = root.AssemblyLinearVelocity},
 		anchorMotor = root:FindFirstChild("AnchorMotor"), rope = root:FindFirstChild("AnchorRope"),
 		anchorDown = 0, anchorWasUnder = false,
-		mask = {cf = CFrame.identity, inv = CFrame.identity, hl = cfg.Length / 2, w = cfg.HullWidths, floorY = cfg.FloorY, r2 = 0, x = 0, z = 0},
+		mask = {cf = CFrame.identity, inv = CFrame.identity, hl = cfg.Length / 2, w = cfg.HullWidths, floorY = cfg.HoldY or cfg.FloorY, r2 = 0, x = 0, z = 0},
 		masked = false,
 	}
 	local sm = root:FindFirstChild("SailMotor")
@@ -721,13 +721,13 @@ end
 local sailSound = BoatFeel.Sail
 
 -- ================================================================ launch / recall animation (local only)
--- the lugsail swings about the mast (SailMotor): trimmed (rowing forward) the boom sits at half the wind's angle, eased
+-- the sail swings about the mast (SailMotor): trimmed (rowing forward) the boom sits at half the wind's angle, eased
 -- it streams straight downwind and flutters; a gybe swings it across on the same spring. The true wind, not the
 -- apparent one: a rowed boat outruns a light tailwind, and the sail must still show the push BoatPhysics gives it.
 -- While someone sails, the driver's Q / E sets the boom (the Sail attribute for everybody else) and a sail that fills lifts:
--- the boom's end rises and the cloth leans away from the wind (2026-12-29).
+-- it rides a little up the mast on its hoops. It only ever turns about the mast, or its top would leave it (2026-12-29).
 local SAIL_MAX = BoatPhysics.SAIL_MAX
-local SAIL_LIFT, SAIL_LEAN = math.rad(8), math.rad(6)
+local SAIL_LIFT = 0.3
 -- the cloth between the spars (bones in the sail mesh): a sail that draws swells out to leeward and only trembles;
 -- a slack one hangs and shakes in waves that run from the mast to the loose edge, harder in more wind
 local function updateCloth(s, fill: number, leeward: number, wind: number, dt: number)
@@ -767,7 +767,7 @@ local function updateSail(e, dt: number, trim: number, set: number?)
 	s.lift = (s.lift or 0) + (fill * (1 + 0.12 * sin(os.clock() * 1.7 + s.seed)) - (s.lift or 0)) * (1 - math.exp(-dt * 3))
 	updateCloth(s, fill, if lw.X * math.cos(s.a) - lw.Z * sin(s.a) >= 0 then 1 else -1, w.Magnitude, dt)
 	sailSound(e, fill, w.Magnitude, dt)
-	s.m.Transform = CFrame.Angles(0, s.a, 0) * CFrame.Angles(-SAIL_LIFT * s.lift, 0, (s.a >= 0 and -1 or 1) * SAIL_LEAN * s.lift)
+	s.m.Transform = CFrame.new(0, SAIL_LIFT * s.lift, 0) * CFrame.Angles(0, s.a, 0)
 	-- the cloth cracks when it swings fast (a gybe) and luffs now and then while eased in a fresh wind
 	local now = os.clock()
 	if now >= (s.flapAt or 0) and (abs(s.av) > 1.6 or (trim < 0.3 and w.Magnitude > 9 and math.random() < dt * 0.25)) then

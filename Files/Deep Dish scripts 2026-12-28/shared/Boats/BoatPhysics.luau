@@ -23,6 +23,10 @@ assert(MAX_DAMP + MAX_RIGHT_DAMP < 1.8 and MAX_STIFF / 2 < MAX_DAMP, "BoatPhysic
 local RISE_RATE = 12           -- 1/s, smoothing of how fast the sea lifts under each float
 local ROUGH_FROM, ROUGH_DRAG = 1.5, 0.025   -- a hull slamming through waves loses way: extra drag (1/s) per stud/s of rise above ROUGH_FROM
 
+-- how far a hull follows the slope of the water: a dinghy all of it, a heavy ship cuts through and stays level
+local RIDE_MASS, RIDE_POW = 350, 0.17
+local SHOVE_MASS = 400          -- the heaviest hull one swimmer shoves at the full PushAccel
+
 local clamp, abs, exp, sqrt = math.clamp, math.abs, math.exp, math.sqrt
 local v3 = Vector3.new
 
@@ -52,9 +56,9 @@ end
 
 -- a sail turned to `a` (radians off the keel, + = boom end to starboard): how full the wind fills it, 0..1. Best at half the
 -- wind's own angle off the stern line; nothing when it streams with the wind or is set on the wrong side.
-P.SAIL_MAX = math.rad(80)
+P.SAIL_MAX = math.rad(65)   -- further out the filled cloth would lie on the shrouds
 local function sailFill(ang, a)
-	return clamp(math.sin(ang - a) * math.sin(a) / math.max(math.sin(ang / 2) ^ 2, 0.05), 0, 1)
+	return clamp(math.sin(ang - a) * math.sin(a) / math.max(math.sin(ang / 2) ^ 2, 0.05) / math.sin(P.SAIL_MAX) ^ 2, 0, 1)   -- full at SAIL_MAX with the wind astern
 end
 function P.SailCatch(cf, pos, a)
 	local w = Ocean.GetWindAt(pos)
@@ -128,9 +132,17 @@ function Sim:Step(dt, throttleIn, steerIn)
 	local seaY, rise, aRise, rough = self.seaY, self.rise, 1 - exp(-dt * RISE_RATE), 0
 	local wet = 0
 	local maxDepth = -math.huge
+	local pts, seas, mean = {}, {}, 0
 	for i = 1, n do
-		local p = cf:PointToWorldSpace(floats[i])
-		local sea = P.WaterHeight(p.X, p.Z)
+		pts[i] = cf:PointToWorldSpace(floats[i])
+		seas[i] = P.WaterHeight(pts[i].X, pts[i].Z)
+		mean += seas[i] / n
+	end
+	local ride = math.min((RIDE_MASS / designMass) ^ RIDE_POW, 1)
+	local maxCut = L * 0.055   -- in monster waves she has to climb after all, or the deck would go under
+	for i = 1, n do
+		local p = pts[i]
+		local sea = seas[i] - clamp((seas[i] - mean) * (1 - ride), -maxCut, maxCut)
 		local depth = sea - p.Y
 		-- damped against the moving water, not the still world: the hull rides the swell instead of lagging under it
 		local ri = rise[i] or 0
@@ -237,7 +249,7 @@ function Sim:Step(dt, throttleIn, steerIn)
 	local rel = v3(wind.X - v.X, 0, wind.Z - v.Z)
 	local rm = rel.Magnitude
 	if rm > 0.05 then
-		local fw = rel * rm * cfg.Windage * designMass
+		local fw = rel * rm * cfg.Windage * designMass * ride
 		F += fw
 		T += (look * cfg.WindArm):Cross(fw)
 	end
@@ -301,7 +313,7 @@ function Sim:Step(dt, throttleIn, steerIn)
 				if toBoat.Magnitude > 0.1 then
 					local into = v3(pv.X, 0, pv.Z):Dot(toBoat.Unit)   -- how fast the swimmer moves towards the boat
 					if into > 0.5 then
-						local f = toBoat.Unit * clamp(into / 16, 0, 1) * (cfg.PushAccel or 2.6) * mass
+						local f = toBoat.Unit * clamp(into / 16, 0, 1) * (cfg.PushAccel or 2.6) * math.min(mass, SHOVE_MASS)
 						F += f
 						T += v3(hrp.Position.X - com.X, 0, hrp.Position.Z - com.Z):Cross(f)
 					end

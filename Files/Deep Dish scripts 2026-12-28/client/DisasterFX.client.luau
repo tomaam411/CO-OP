@@ -1,8 +1,8 @@
 -- DisasterFX: draws and sounds the event at sea (StormEvents rolls it, Disasters says where it is and how strong; both the
 -- same on every client). One rig at a time, built when the event starts for the effects quality of this moment, gone with it.
---   Tornado    rings of soft bands from the cloud to the sea, each turning at its own pace, sheared by its course and swaying;
+--   Tornado    one tapering column of dark cloud from the sky to the sea with streaks winding round it, sheared by its course and swaying;
 --              grows down out of the cloud, ropes out thin at the end; spray and planks round its foot
---   Hurricane  a dark eye wall, seen from far off, and the two curtains of its rain bands
+--   Hurricane  a turning wall of dark cloud round the eye, seen from far off, and its two spiral arms
 --   Maelstrom  arms of foam lying on the dipped water, mist in the throat
 --   RogueWave  spray torn off the crest near the camera (the wall of water itself is the sea mesh)
 --   Squall     a low black cloud; every strike hisses and crawls with sparks for Disasters.WARN seconds before it lands
@@ -92,11 +92,11 @@ local function loop(kind: string, parent: Instance, near: number, far: number, p
 end
 -- a beam's opacity, written only when it changed enough to see
 local shown: {[Beam]: number} = setmetatable({}, {__mode = "k"}) :: any
-local function opacity(m: Beam, a: number)
+local function opacity(m: Beam, a: number, out: boolean?)   -- out: fades away toward its far end
 	if math.abs((shown[m] or -1) - a) < 0.03 then return end
 	shown[m] = a
 	m.Enabled = a > 0.01
-	m.Transparency = NumberSequence.new(1 - a)
+	m.Transparency = NumberSequence.new(1 - a, out and 1 or 1 - a)
 end
 
 -- a closed ring of four bands standing upright on a part
@@ -130,15 +130,31 @@ function RIGS.Tornado(m, level, scale)
 	local TOP = 320
 	local n = ({7, 9, 12})[level]
 	local gap = TOP / n
-	local rings = {}
-	for i = 1, n do
-		local f = (i - 0.5) / n
-		local color = SLATE:Lerp(BLACK, smooth(f * 1.3))
-		local r = 6 + 16 * f + 56 * f ^ 3
-		table.insert(rings, {f = f, r = r, spin = 3.2 - 2.4 * f, a = 0.8, g = newRing(m, Tex.SoftBar, color, gap * 2.1, 0.4, 5)})
-		if level > 1 then   -- streaks winding round the body, faster than it
-			table.insert(rings, {f = f, r = r * 1.1 + 1, spin = 4.6 - 3 * f, a = 0.45, g = newRing(m, Tex.FrostStrands, color:Lerp(SPRAY, 0.35), gap * 1.7, 1.1, 5)})
+	local function radius(f: number): number return 6 + 16 * f + 56 * f ^ 3 end
+	local function shade(f: number): Color3 return SLATE:Lerp(BLACK, smooth(f * 1.3)) end
+	-- the body: sections that share width and colour where they meet, so it tapers without steps; two dark layers, the
+	-- second in double sections so that it covers the first one's seams, and drifting smoke over them
+	local spine = part(m)
+	local joints, rings = {}, {}
+	for i = 0, n do
+		local f = i / n
+		local J = {f = f, r = radius(f), a = att(spine), beams = {} :: {Beam}}
+		local last = joints[i]
+		if last then
+			for k, tex in { Tex.SoftBar, Tex.SoftBar, Tex.FrostFlow } do
+				local from = k == 2 and joints[i - 1] or last   -- (the lowest section has nothing below it)
+				local pale = k == 3 and 0.2 or 0
+				local b = band(from.a, J.a, tex, BLACK, 0, k == 3 and 0.5 or 0, 1)
+				b.FaceCamera = true
+				b.Color = ColorSequence.new(shade(from.f):Lerp(SPRAY, pale), shade(f):Lerp(SPRAY, pale))
+				J.beams[k] = b
+			end
+			if level > 1 then   -- streaks winding round it
+				local fm = f - 0.5 / n
+				table.insert(rings, {f = fm, r = radius(fm) * 1.05 + 1, spin = 4.6 - 3 * fm, a = 0.3, g = newRing(m, Tex.SeraphFlow, shade(fm):Lerp(SPRAY, 0.35), gap * 1.7, 1.1, 5)})
+			end
 		end
+		joints[i + 1] = J
 	end
 	local foot = part(m, Vector3.new(34, 1, 34))
 	local spray = emitter(foot, Tex.CloudPuff, {Shape = Enum.ParticleEmitterShape.Cylinder, Color = ColorSequence.new(SPRAY),
@@ -175,6 +191,19 @@ function RIGS.Tornado(m, level, scale)
 			local a, b = sway * math.sin(t * 0.55 + f * 4), sway * math.cos(t * 0.43 + f * 3.1)
 			return S.x + S.dx * back + a, S.z + S.dz * back + b
 		end
+		spine.CFrame = CFrame.new(S.x, sea, S.z)
+		for i, J in joints do
+			local y = J.f * TOP
+			local x, z = lean(J.f)
+			J.a.Position = Vector3.new(x - S.x, y, z - S.z)
+			J.w = J.r * thin * (1 + 0.06 * math.sin(t * 1.7 + J.f * 9))
+			local k = strong * smooth((y - tip) / 45)
+			for b, beam in J.beams do
+				local wide = b == 3 and 2.7 or 4   -- SoftBar fills the middle half of its band
+				beam.Width0, beam.Width1 = (b == 2 and joints[i - 2] or joints[i - 1]).w * wide, J.w * wide
+				opacity(beam, (b == 3 and 0.6 or 0.9) * k, i > n)
+			end
+		end
 		for _, L in rings do
 			local y = L.f * TOP
 			setRing(L.g, L.r * thin * (1 + 0.06 * math.sin(t * 1.7 + L.f * 9)), L.a * strong * smooth((y - tip) / 45))
@@ -200,54 +229,46 @@ function RIGS.Tornado(m, level, scale)
 	end
 end
 
-function RIGS.Hurricane(m, level)
-	local base = part(m)
-	local walls, curtains = {}, {}
-	for i = 1, level + 1 do   -- the eye wall, wider toward the top
-		local f = (i - 0.5) / (level + 1)
-		walls[i] = {f = f, g = newRing(m, Tex.SoftBar, SLATE:Lerp(BLACK, 0.35 + 0.65 * f), 640 / (level + 1), 0.05, 12), d = i % 2 == 0 and 1 or -1}
-		walls[i].streaks = level > 1 and newRing(m, Tex.FrostStrands, SLATE, 420 / (level + 1), 0.25, 12) or nil
+function RIGS.Hurricane(m, level, scale)
+	-- cloud puffs that ride on two turning parts: the eye wall, flaring toward the top, and two spiral arms
+	local wall, arms = part(m), part(m)
+	local puffs = {}
+	local function puff(on: BasePart, at: Vector3, size: number, dark: number)   -- at, size: x, z and size as shares of the radius, y in studs
+		local a = att(on)
+		table.insert(puffs, {a = a, at = at, size = size, e = emitter(a, Tex.CloudPuff, {LockedToPart = true,
+			Color = ColorSequence.new(SLATE:Lerp(BLACK, dark)), Transparency = seq(0, 1, 0.25, 0.15, 0.75, 0.25, 1, 1),
+			Lifetime = NumberRange.new(7, 11), Speed = NumberRange.new(0, 3), SpreadAngle = Vector2.new(180, 180),
+			RotSpeed = NumberRange.new(-7, 7), Rotation = NumberRange.new(0, 360)})})
 	end
-	local arms = {}
+	local round = ({8, 10, 12})[level]
+	for tier = 0, 2 do
+		local r = Disasters.WALL * (0.95 + 0.14 * tier * tier)
+		for i = 1, round do
+			local w = (i + tier / 2) / round * 2 * math.pi
+			puff(wall, Vector3.new(math.cos(w) * r, 30 + 85 * tier, math.sin(w) * r), 0.26 + 0.05 * tier, 0.35 + 0.3 * tier)
+		end
+	end
 	for arm = 0, 1 do   -- on the crests of Disasters.Rain's two bands
-		local last
 		for i = 0, 6 do
-			local a = att(base)
-			table.insert(arms, {a = a, arm = arm, q = 0.32 + 0.1 * i})
-			if last then table.insert(curtains, band(last, a, Tex.SoftBar, SLATE:Lerp(BLACK, 0.4), 210 - 14 * i, 0.08, 6)) end
-			last = a
+			local q = 0.32 + 0.1 * i
+			local w = -2.5 * math.log(q + 0.1) + arm * math.pi
+			puff(arms, Vector3.new(math.cos(w) * q, 190 - 9 * i, math.sin(w) * q), 0.34 - 0.02 * i, 0.8 - 0.07 * i)
 		end
 	end
 	local sized = 0
-	local roar = loop("Hurricane", base, 160, 1900, 0.75)
-	local function spiral(q: number, arm: number): number return -2.5 * math.log(q + 0.1) + arm * math.pi end
+	local roar = loop("Hurricane", wall, 160, 1900, 0.75)
 	return function(S)
 		if sized ~= S.r then
 			sized = S.r
-			for _, p in arms do
-				local w, w2 = spiral(p.q, p.arm), spiral(p.q + 0.01, p.arm)
-				local here = Vector3.new(math.cos(w), 0, math.sin(w)) * p.q * S.r
-				local next = Vector3.new(math.cos(w2), 0, math.sin(w2)) * (p.q + 0.01) * S.r
-				p.a.CFrame = CFrame.fromMatrix(here, (next - here).Unit, Vector3.yAxis)
-			end
-			for _, c in curtains do
-				local len = ((c.Attachment0 :: Attachment).Position - (c.Attachment1 :: Attachment).Position).Magnitude / 3
-				c.CurveSize0, c.CurveSize1 = len, len
+			for _, p in puffs do
+				p.a.Position = Vector3.new(p.at.X * S.r, p.at.Y, p.at.Z * S.r)
+				p.e.Size = seq(0, p.size * S.r * 0.8, 1, p.size * S.r * 1.25)
 			end
 		end
 		local k = S.form * S.fade
-		base.CFrame = CFrame.new(S.x, 88, S.z) * CFrame.Angles(0, -S.age * 0.025, 0)
-		for _, c in curtains do opacity(c, 0.5 * k) end
-		for _, w in walls do
-			local y = 6 + w.f * 330
-			local r = S.r * Disasters.WALL * (0.92 + 0.35 * w.f * w.f)
-			setRing(w.g, r, 0.72 * k)
-			w.g.part.CFrame = CFrame.new(S.x, y, S.z) * CFrame.Angles(0, -S.age * 0.11, 0)
-			if w.streaks then
-				setRing(w.streaks, r * 1.04, 0.4 * k)
-				w.streaks.part.CFrame = CFrame.new(S.x, y, S.z) * CFrame.Angles(0, -S.age * 0.2 - w.f * 2, 0)
-			end
-		end
+		wall.CFrame = CFrame.new(S.x, 0, S.z) * CFrame.Angles(0, -S.age * 0.11, 0)
+		arms.CFrame = CFrame.new(S.x, 0, S.z) * CFrame.Angles(0, -S.age * 0.025, 0)
+		for _, p in puffs do p.e.Rate = 0.55 * k * (0.5 + 0.5 * scale) end
 		roar.Volume = 1.2 * k
 	end
 end
@@ -262,7 +283,7 @@ function RIGS.Maelstrom(m, level, scale)
 			local p = {a = att(base), arm = arm, q = q, sea = 0, beam = nil :: Beam?}
 			if i > 1 then
 				local prev = pts[#pts]
-				p.beam = band(prev.a, p.a, i % 2 == 0 and Tex.FrostFlow or Tex.FrostStrands, SPRAY, 0, -0.35, 5)
+				p.beam = band(prev.a, p.a, i % 2 == 0 and Tex.FrostFlow or Tex.SeraphFlow, SPRAY, 0, -0.35, 5)
 				p.beam.Width0, p.beam.Width1 = 5 + 9 * prev.q, 5 + 9 * q
 			end
 			table.insert(pts, p)

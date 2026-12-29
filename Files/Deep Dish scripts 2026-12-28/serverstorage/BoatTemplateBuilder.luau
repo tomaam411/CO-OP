@@ -183,7 +183,7 @@ function M.Build(meshes, rootCF, name, spec)
 	inv(root, "Root", Vector3.new(cfg.Beam, 1.6, cfg.Length), rootCF)
 	root.Massless = false
 	root.RootPriority = 127
-	root.CustomPhysicalProperties = PhysicalProperties.new(cfg.Weight, 0.4, 0.1, 1, 1)
+	root.CustomPhysicalProperties = PhysicalProperties.new(cfg.Mass / (cfg.Beam * 1.6 * cfg.Length), 0.4, 0.1, 1, 1)
 	root.Parent = model
 	model.PrimaryPart = root
 	local att = Instance.new("Attachment"); att.Name = "BoatCenter"; att.Parent = root
@@ -205,12 +205,13 @@ function M.Build(meshes, rootCF, name, spec)
 		p.Massless = true
 		p.CanCollide = false
 		p.CanTouch = false
-		p.CanQuery = (n == "Body" or n == "Hull")
+		p.CanQuery = (n == "Body" or n == "Hull" or n == "Hull2")
 		p.Color = S.COLORS[n] or p.Color
 		p.Material = Enum.Material.SmoothPlastic
 		p.Reflectance = 0
 		if n:find("Oarlock") or n == "Lantern_Metal" then p.Material = Enum.Material.Metal end
 		if n == "Lantern_Glass" then p.Material = Enum.Material.SmoothPlastic; p.Transparency = 0.5; p.CastShadow = false end
+		if n == "Glass" then p.Transparency = 0.72; p.CastShadow = false end   -- window panes
 		if n == "Lantern_Flame" then p.Material = Enum.Material.Neon; p.CastShadow = false end
 		for _, c in p:GetChildren() do if not c:IsA("Bone") then c:Destroy() end end   -- a soft sail keeps its bones
 		p.Parent = model
@@ -245,6 +246,19 @@ function M.Build(meshes, rootCF, name, spec)
 		a.Position = B(S.STORAGE.Pos[1], S.STORAGE.Pos[2], S.STORAGE.Pos[3])
 		a.Parent = root
 		model:SetAttribute("StorageKind", S.STORAGE.Kind)
+	end
+	-- closed rooms below deck: a warm lamp each, and the volume where BoatCabin takes the camera inside
+	for _, p in S.LAMPS or {} do
+		local a = Instance.new("Attachment"); a.Name = "CabinLamp"; a.Position = p; a.Parent = root
+		local l = Instance.new("PointLight")
+		l.Range, l.Brightness, l.Color, l.Shadows = 10, 0.9, Color3.fromRGB(255, 176, 104), true
+		l.Parent = a
+	end
+	for _, c in S.CABINS or {} do
+		local p = Instance.new("Part")
+		inv(p, "Cabin", c[1], rootCF * CFrame.new(c[2]))
+		p.Parent = model
+		weld(p)
 	end
 	-- hand targets for the helm pose (spec.GRIPS: {name, part it rides on, Blender position}); parent first, then place
 	for _, g in S.GRIPS or {} do
@@ -458,6 +472,9 @@ function M.MakePreview(model)
 		end
 	end
 	pv:PivotTo(CFrame.new())
+	pv:SetAttribute("RootFrame", pv.Hull.CFrame * model.Hull.CFrame:ToObjectSpace(model.PrimaryPart.CFrame))   -- BoatMenu's labels point with it
+	pv:SetAttribute("StorageKind", model:GetAttribute("StorageKind"))
+	pv:SetAttribute("Cabin", model:FindFirstChild("Cabin") ~= nil)
 	pv.Parent = previews
 	return model
 end
@@ -467,7 +484,12 @@ end
 function M.BuildFromSpec(spec)
 	local imp = game:GetService("InsertService"):LoadAsset(spec.ModelId)
 	local rootCF = CFrame.new(0, 50, 0)
-	local meshes = {}
+	local meshes, sparAt = {}, {}
+	for _, d in imp:GetDescendants() do
+		if d.Name == "Spar" and d:IsA("Bone") then   -- its place on the sail, before the sail is moved
+			sparAt[d] = imp:FindFirstChild("Sail", true).CFrame:ToObjectSpace(d.WorldCFrame)
+		end
+	end
 	for _, d in imp:GetDescendants() do
 		local n = d.Name:gsub("%.%d+$", "")   -- Blender names are global: a later boat's "Hull" exports as "Hull.001"
 		local c = d:IsA("MeshPart") and spec.CENTERS[n]
@@ -480,6 +502,12 @@ function M.BuildFromSpec(spec)
 		end
 	end
 	for n in spec.CENTERS do assert(meshes[n], "missing mesh " .. n) end
+	local spar = imp:FindFirstChild("Spar", true)   -- the import hangs the sail's bones on an extra RootPart
+	if spar and meshes.Sail then
+		local at = sparAt[spar]
+		spar.Parent = meshes.Sail
+		spar.CFrame = at
+	end
 	local model = M.Build(meshes, rootCF, spec.TYPE, spec)
 	imp:Destroy()
 	local sail = meshes.Sail
@@ -492,6 +520,15 @@ function M.BuildFromSpec(spec)
 		m.C0 = CFrame.new(pv)
 		m.C1 = sail.CFrame:ToObjectSpace(rootCF * CFrame.new(pv))
 		m.Parent = model.PrimaryPart
+		if spec.SHEET then   -- the mainsheet, from the block under the boom to its cleat
+			local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+			a.Name, b.Name = "SheetBlock", "SheetCleat"
+			a.Parent, b.Parent = sail, model.PrimaryPart
+			a.WorldPosition, b.Position = rootCF * spec.SHEET[1], spec.SHEET[2]
+			local r = (model.PrimaryPart :: any).AnchorRope:Clone()
+			r.Name, r.Attachment0, r.Attachment1, r.Segments = "MainSheet", a, b, 1
+			r.Parent = model.PrimaryPart
+		end
 	end
 	local folder = game.ServerStorage.BoatTemplates
 	local old = folder:FindFirstChild(spec.TYPE)

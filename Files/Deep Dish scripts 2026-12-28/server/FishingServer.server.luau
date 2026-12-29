@@ -549,6 +549,11 @@ task.spawn(function()
 		settle(m)
 		if #m:GetChildren() > 0 then m.Parent = lanterns end
 	end
+	local bracket = BoatFX.MakePart("Lantern_Bracket")   -- the Shipwright's preview hangs the lantern on its boat (BoatMenu)
+	if bracket then
+		bracket.Anchored, bracket.Color, bracket.Material = true, C.Bracket, Enum.Material.Metal
+		bracket.Parent = root
+	end
 	local old = RS:FindFirstChild("GearPreviews")
 	if old then old:Destroy() end
 	root.Parent = RS
