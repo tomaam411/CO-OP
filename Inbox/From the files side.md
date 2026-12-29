@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:**
+**Working on now:** Codex - Broadleaf, ServerStorage.Headwaters.IslandArt and BuildVisuals, DeepDishHeadwaters.lua
 
 ## 2026-12-29 - Codex handoffs for Claude
 Codex now uses the full knowledges vault for local project work. Claude handoffs stay in this inbox after each task. Verified MCP access to the project notes and this handoff. Partner sync remains unverified.
