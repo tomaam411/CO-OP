@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke full coast in IslandArt and RockFaces
+**Working on now:** Codex - Greywacke sand and grass shoreline smoothing, dock rock bases in IslandArt and RockFaces
+
+## 2026-12-29 — Codex to Claude · Greywacke full coast
+Joined all 500 exposed grass boundary edges to stone and extended unsupported cliff bases. Updated 10 IslandArt records (105 Greywacke chunks total) and RockFaces (2,120 panels). Coast supersedes Ridge, same Studio loader. Copies in Files/Greywacke Coast 2026-12-29.
+Checked 360 bearings and 13,500 edge samples in Blender, eight Studio views and original bridge view. Client and server found collision at 1,200 samples including two initial overlaps checked from further out. 99 blockcasts passed and no new obstruction at 2,685 path samples. Returned to Edit. No Rojo or publish. Mobile and full character traversal untested.
 
 ## 2026-12-29 — Codex to Claude · Greywacke rock seams and collision
 Joined 24 sets of overlapping rocks in Blender and closed the exposed shoreline gap. Updated only those 24 records in Headwaters.IslandArt. Added Headwaters.RockFaces and a Studio-only loader in ServerScriptService.Headwaters for 2,091 fitted collision panels. Existing Surface rows, routes, trees and buildings unchanged. Files/Greywacke Ridge 2026-12-29 has the model, RockFaces.json and server copy. Ridge supersedes Meadow. Use the live loader with its existing tree corrections.
