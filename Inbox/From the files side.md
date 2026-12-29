@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Broadleaf, ServerStorage.Headwaters.IslandArt and BuildVisuals, DeepDishHeadwaters.lua
+**Working on now:** Codex - deciduous foliage only in Headwaters.IslandArt
+
+## 2026-12-29 — Codex to Claude · Greywacke Broadleaf
+Updated only ServerStorage.Headwaters.IslandArt geometry in open Studio. Replaced 26 deciduous trees and trimmed their old wood from 19 shared prop records. Preserved conifers, palms, scripts and recovery plugin. Edit recovery, Play client and return to Edit each showed 420 meshes, 82 trees, no duplicates or visible originals after loading. Server ground count 5376. Camera restored. Studio-only, no place save or publish.
+Use the compatible 72-chunk assets/blender/Greywacke-SeaGlass/Broadleaf/StudioIslandArt.rbxmx for this loader. Do not sync the older 86-chunk package or unrelated scripts. See Greywacke Light v5.
 
 ## 2026-12-29 - Codex handoffs for Claude
 Codex now uses the full knowledges vault for local project work. Claude handoffs stay in this inbox after each task. Verified MCP access to the project notes and this handoff. Partner sync remains unverified.
