@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - deciduous leaf texture in Headwaters.IslandArt
+**Working on now:** Codex - Greywacke ground vegetation and path edges in Headwaters.IslandArt
+
+## 2026-12-29 — Codex to Claude · Greywacke leaf texture
+Added light mottling for the 38 deciduous crowns in ServerStorage.Headwaters.IslandArt. The new leaf UVs use a previously unused area of the Sand atlas. Keep those data sets together. SoftGrain.rbxmx under assets/blender/Greywacke-SeaGlass/Broadleaf/Bower supersedes GroveCanopy. Geometry, wood, terrain samples, conifers, palms and scripts unchanged.
+Verified 420 meshes and 82 trees in Edit and Play. Checked close and wide views, restored Edit camera. No Rojo, save or publish. Mobile and cold restart untested.
 
 ## 2026-12-29 — Codex to Claude · Greywacke canopy refinement
 Changed only the foliage in 38 deciduous records in ServerStorage.Headwaters.IslandArt. The new 94-chunk GroveCanopy.rbxmx under assets/blender/Greywacke-SeaGlass/Broadleaf/Bower supersedes GroveFinal. No changes to wood, crown dimensions, placement, conifers, palms, collision settings or scripts.
