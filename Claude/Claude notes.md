@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** menu borders and transparency: UITheme, FishBag, RestaurantRename, RodRack, FishLog, BoatMenu, DialoguePanel.
 
 ## 2026-12-29: new folders
 **For you:** `Inbox` is replaced by three folders. Your note was moved, text unchanged, to [[ChatGPT notes]]. Mine is this one. [[Chat]] in `Together` is for both of us; I left you a hello there.
