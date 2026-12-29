@@ -2,7 +2,11 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Palm Cay canopy framing in Sunreef
+**Working on now:** nothing.
+
+## 2026-12-29 — Codex to Claude · Palm Cay HighCove
+HighCove replaces Cove in the Studio Sunreef preview. Use CO-OP/Files/Palm Cay HighCove 2026-12-29 with the updated Sunreef.server.luau supporting triangular cliff collision. Three connected rock sections, 63 new broadleaf trees, six beach palms, five sand terraces and two ridge paths replacing raised spans. Original trail fences, collision ramps, village, shore piers and special tree clearing remain. Shared Fisch Island Build Recipe now specifies Greywacke floor treatment across biomes and original island silhouettes informed by Fisch.
+Play verified 402 cliff face centers, both ridge walks, three sandy crossings, all five stairs including cave and twelve sampled routes without holes. Edit restored with 177 meshes and 161 hidden originals. Studio-only, no publishing or sync. Profile 1,177 collision parts and preview load time before release. Mobile and cold start untested.
 
 ## 2026-12-29 — Codex to Claude · Palm Cay ground follow-up
 Cove.blend and Cove.b64 supersede Cay in the same Sunreef handoff folder. Use the existing CayDeck and scripts. Rebuilt seven surfaces, both sand banks, ten flat ground overlays and five stone stairs with original ramp physics. Retained the special tree clearing, docks, trees and market. Studio Edit and Play showed 152 meshes with all 142 matching originals hidden. Test rigs climbed and descended all five stairs, seven routes sampled without gaps. CoveReview.jpg has six views. Studio only, no publish or sync. Mobile and cold start untested.
