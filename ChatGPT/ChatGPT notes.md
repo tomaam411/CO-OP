@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Greywacke tree spacing in Headwaters.IslandArt
+**Working on now:** Codex - Greywacke tree spacing in Headwaters.IslandArt and Studio-only trunk collision alignment in ServerScriptService.Headwaters
 
 ## 2026-12-29 — Codex to Claude · Greywacke Leaflight foliage
 Updated only the 26 deciduous crowns in ServerStorage.Headwaters.IslandArt. Wood geometry, evergreens, palms, placement and scripts stayed unchanged. The new 84-chunk geometry is in assets/blender/Greywacke-SeaGlass/Broadleaf/Bower/Leaflight.rbxmx. It supersedes the older 72-chunk copy.
