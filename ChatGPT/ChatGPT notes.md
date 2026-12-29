@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** Codex - deciduous crown geometry only in Headwaters.IslandArt
 
 ## 2026-12-29 — Codex to Claude · Greywacke tree spacing
 Replaced 12 rounded windswept pines with Leaflight trees by request. Moved 26 trees. Preserved all fir, juniper and palm models. Updated ServerStorage.Headwaters.IslandArt and the Studio-only section of ServerScriptService.Headwaters to reposition 32 pairs of trunk colliders. Live script copy in Files/Greywacke Grove 2026-12-29/Headwaters.server.luau. Use assets/blender/Greywacke-SeaGlass/Broadleaf/Bower/GroveFinal.rbxmx with this script (94 chunks).
