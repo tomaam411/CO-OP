@@ -5,6 +5,9 @@ local CF, A, sin = CFrame.new, CFrame.Angles, math.sin
 local Portrait = {}
 Portrait.__index = Portrait
 
+-- someone sitting stays down on their seat, hands in the lap, and talks from there (the numbers are MerchantLife's Sit)
+local SIT = {CF(0,-1.5,0)*A(-0.12,0,0), CFrame.identity, A(0.75,0,-0.22), A(0.75,0,0.22)}
+
 -- root, neck, right and left shoulder; a joint the model lacks stays nil and is skipped
 local function joints(model)
 	local found = {}
@@ -86,7 +89,11 @@ function Portrait.new(view, actor)
 	camera.CFrame = CFrame.lookAt(aim+Vector3.new(-1.85,0.09,-8.55)*back, aim)
 	camera.Parent, view.CurrentCamera = view, camera
 	local self = setmetatable({world=world, camera=camera, view=view, actor=actor, live=joints(actor),
-		clone=joints(copy), poses={}, index=0, beat=-10, start=-10}, Portrait)
+		clone=joints(copy), rest={}, poses={}, index=0, beat=-10, start=-10}, Portrait)
+	for i, joint in self.live do
+		local turn = joint.C0.Rotation
+		self.rest[i] = if actor:GetAttribute("Pose") == "Sit" then turn:Inverse()*SIT[i]*turn else CFrame.identity
+	end
 	actor:SetAttribute("DialoguePose",true)
 	self.connection = Run.PreSimulation:Connect(function(dt) self:Step(dt) end)
 	return self
@@ -118,9 +125,9 @@ function Portrait:Step(dt)
 		local joint, twin = self.live[i], self.clone[i]
 		if not (joint and twin and joint.Parent) then return end
 		local target = joint.C0.Rotation:Inverse()*offset*joint.C0.Rotation
-		local pose = (self.poses[i] or joint.Transform):Lerp(CFrame.identity:Lerp(target,gain),1-math.exp(-dt*15))
+		local pose = (self.poses[i] or self.rest[i]:Inverse()*joint.Transform):Lerp(CFrame.identity:Lerp(target,gain),1-math.exp(-dt*15))
 		self.poses[i] = pose
-		if not self.actor:GetAttribute("CastingLesson") then joint.Transform = pose end
+		if not self.actor:GetAttribute("CastingLesson") then joint.Transform = self.rest[i]*pose end
 		twin.Transform = pose
 	end
 	apply(1, CF(0,0.024*breath,0)*A(-0.06*beat,0.14*lean,0.04*lean+0.009*breath))
@@ -134,8 +141,8 @@ end
 function Portrait:Destroy()
 	self.connection:Disconnect()
 	self.actor:SetAttribute("DialoguePose",nil)
-	for _,joint in self.live do
-		if joint.Parent then joint.Transform = CFrame.identity end
+	for i,joint in self.live do
+		if joint.Parent then joint.Transform = self.rest[i] end
 	end
 	self.view.CurrentCamera = nil
 	self.world:Destroy()

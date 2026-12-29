@@ -5,6 +5,7 @@ local Tween = game:GetService("TweenService")
 local UI = require(RS:WaitForChild("UITheme"))
 local chart = require(RS:WaitForChild("SeaChart"))
 local prepareInk = require(script.Parent:WaitForChild("ChartInk"))
+local waters = require(RS:WaitForChild("Waters"))
 local econ = require(RS:WaitForChild("EconomyConfig"))
 local rgb, offset = Color3.fromRGB, UDim2.fromOffset
 local ink, bone, brass = rgb(53,42,30), rgb(247,225,172), rgb(191,139,62)
@@ -58,10 +59,26 @@ return function(map)
 		local l=label(sea,text,math.clamp(x,56,444)-100,y,200,17,bone)
 		l.TextStrokeColor3,l.TextStrokeTransparency,l.Visible=ink,.12,false
 		names[id]=l
+		return l
+	end
+	-- waters in italics, as on old charts; round an island they go under its name
+	local function water(w,x,y)
+		local l=place(w.Id,w.Label,x,y)
+		l.FontFace=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Regular,Enum.FontStyle.Italic)
+		l.TextSize,l.TextColor3,l.TextStrokeTransparency=13,rgb(214,232,219),.35
 	end
 	for id,data in coasts do
 		local x,y=pos(data[1],data[2])
-		place(id,econ.PlaceName[id],x,y+math.max(21,data[3]/10+(#data-5)*2+3))
+		local under=y+math.max(21,data[3]/10+(#data-5)*2+3)
+		place(id,econ.PlaceName[id],x,under)
+		for _,w in waters.List do
+			if w.R and w.X==data[1] and w.Z==data[2] then water(w,x,under+16) end
+		end
+	end
+	for _,w in waters.List do
+		if names[w.Id] then continue end
+		local x,y=pos(w.X or 0,w.Z or ((w.FromZ or 2440)+(w.ToZ or 2440))/2)
+		water(w,x,y-16)
 	end
 	local mx,my=pos(0,0)
 	local function land(x,y,w,h)
@@ -114,6 +131,7 @@ return function(map)
 	local percent=side("",170,34)
 	side("explored",204,18,nil,UI.Font.Body)
 	local islands=side("",250,18,nil,UI.Font.Label)
+	local seasLine=side("",274,18,nil,UI.Font.Label)
 	local you=side("You are here",410,17,rgb(126,45,25),UI.Font.Label)
 	local dot=rect(you,40,11,10,10,pin.BackgroundColor3)
 	UI.New("UICorner",dot,{CornerRadius=UDim.new(.5,0)})
@@ -160,6 +178,9 @@ return function(map)
 		for id,l in names do l.Visible=id=="Market" or found[id]==true end
 		positionPin()
 		islands.Text=count.." of 5 islands"
+		local seas=0
+		for _,w in waters.List do if found[w.Id] then seas+=1 end end
+		seasLine.Text=seas.." of "..#waters.List.." waters"
 		if previous==visible then return end
 		local visited=0
 		for y=0,chart.Height-1 do

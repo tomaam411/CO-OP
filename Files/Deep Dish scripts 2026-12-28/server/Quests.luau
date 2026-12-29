@@ -17,6 +17,7 @@ local F = require(RS:WaitForChild("FishingConfig")) :: any
 local CFG = require(RS:WaitForChild("FishConfig")) :: any
 local Gear = require(RS:WaitForChild("GearConfig")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
+local Waters = require(RS:WaitForChild("Waters")) :: any
 local Biomes = require(RS:WaitForChild("Biomes")) :: any
 local Data = require(script.Parent:WaitForChild("FishingData")) :: any
 local Story = require(script.Parent:WaitForChild("Story"))
@@ -42,14 +43,15 @@ local function rootPos(p: Player): Vector3?
 	return root and root:IsA("BasePart") and root.Position or nil
 end
 
--- is the player at `at`: an island's waters, or a Biomes region
+-- is the player at `at`: an island's waters, a named water, or a Biomes region
 local function isAt(pos: Vector3, at: string): boolean
 	local r = Q.IslandRadius[at]
 	if r then
 		local c = Economy.IslandAt[at]
 		return c ~= nil and Vector2.new(pos.X - c.X, pos.Z - c.Z).Magnitude <= r
 	end
-	return Biomes.InBounds(pos.X, pos.Z) and Biomes.At(pos.X, pos.Z) == at
+	if not Biomes.InBounds(pos.X, pos.Z) then return false end
+	return (Waters.ById[at] and Waters.At(pos.X, pos.Z) or Biomes.At(pos.X, pos.Z)) == at
 end
 
 -- fish in the bag a Deliver goal may take (never locked, hooked or held ones), cheapest first

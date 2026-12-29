@@ -19,6 +19,7 @@ local F = require(RS:WaitForChild("FishingConfig")) :: any
 local Gear = require(RS:WaitForChild("GearConfig")) :: any
 local Rarity = require(RS:WaitForChild("Rarity")) :: any
 local Econ = require(RS:WaitForChild("EconomyConfig")) :: any
+local Waters = require(RS:WaitForChild("Waters")) :: any
 local Cook = require(RS:WaitForChild("CookingConfig")) :: any
 
 local M = {}
@@ -59,6 +60,14 @@ M.Boards = {
 	{ Id = "Nori", Name = "Nori", Npc = true },
 	{ Id = "Ysolde", Name = "Ysolde", Npc = true },
 	{ Id = "Mott", Name = "Mott", Npc = true },
+	-- (2026-12-28) the jobs in the named waters; Hemi, Pike, Jory and Odalys are keepers (EconomyServer registers them)
+	{ Id = "Hemi", Name = "Hemi", Npc = true },
+	{ Id = "Pike", Name = "Pike", Npc = true },
+	{ Id = "Fenn", Name = "Fenn", Npc = true },
+	{ Id = "Corwin", Name = "Corwin", Npc = true },
+	{ Id = "Jory", Name = "Jory", Npc = true },
+	{ Id = "Halla", Name = "Halla", Npc = true },
+	{ Id = "Odalys", Name = "Odalys", Npc = true },
 }
 
 M.Quests = {
@@ -257,6 +266,35 @@ M.Quests = {
 	{ Id = "N_Mott", Board = "Mott", Title = "Feeding the Caps", From = "Mott, spore-tender", Look = "Order", Req = { Level = 33 },
 		Text = "The caps grow fat when the deep fish rise at night. Fish the dark of the Ultra Deep and land three for me.",
 		Goals = { { Kind = "Catch", N = 3, Night = true, Zone = "UltraDeep" } }, Reward = { Coins = 2500, XP = 2600, Baits = { SporePaste = 10 } } },
+	-- (2026-12-28) one job for every named water (shared/Waters)
+	{ Id = "N_Hemi", Board = "Hemi", Title = "Reef to Counter", From = "Hemi, fishmonger", Look = "Order", Req = { Level = 3 },
+		Text = "Folk keep asking for reef fish and I can't leave the counter. See what's biting on the Coral Reef, north of the piers.",
+		Goals = { { Kind = "Catch", N = 3, At = "CoralReef" }, { Kind = "Catch", N = 1, Sp = "Butterflyfish" } },
+		Reward = { Coins = 220, XP = 260, Baits = { SandShrimp = 8 } } },
+	{ Id = "N_Pike", Board = "Pike", Title = "What Lives in the Kelp", From = "Pike, fish buyer", Look = "Letter", Req = { Level = 6 },
+		Text = "The kelp's thick this year. I want to know what's living in it before I put my boat through.",
+		Goals = { { Kind = "Catch", N = 4, At = "KelpForest" }, { Kind = "Catch", N = 1, Sp = "TobyPuffer" } },
+		Reward = { Coins = 420, XP = 520 } },
+	{ Id = "N_Fenn", Board = "Fenn", Title = "Between the Trunks", From = "Fenn, forager", Look = "Letter", Req = { Level = 8 },
+		Text = "I know every tree on this island and none of the ones under it. Fish the drowned half for me, by night too.",
+		Goals = { { Kind = "Catch", N = 3, At = "DrownedForest" }, { Kind = "Catch", N = 2, Night = true, At = "DrownedForest" } },
+		Reward = { Coins = 600, XP = 750 } },
+	{ Id = "N_Corwin", Board = "Corwin", Title = "A Hole in the Log", From = "Corwin, wreck watch", Look = "Letter", Req = { Level = 12 },
+		Text = "I can see the Whale Road from here, but I can't see into it. Go over the bank and up there, and tell me what you find.",
+		Goals = { { Kind = "Visit", At = "BrinewifeBank" }, { Kind = "Visit", At = "WhaleRoad" }, { Kind = "Catch", N = 3, At = "WhaleRoad" } },
+		Reward = { Coins = 900, XP = 1100 } },
+	{ Id = "N_Jory", Board = "Jory", Title = "Further Than Greywacke", From = "Jory, boat seller", Look = "Letter", Req = { Level = 17 },
+		Text = "I sell all these boats and I never get anywhere. See the Fan Gardens for me, and the Light Wells. Remember the colours.",
+		Goals = { { Kind = "Catch", N = 3, At = "FanGardens" }, { Kind = "Visit", At = "LightWells" } },
+		Reward = { Coins = 1200, XP = 1500 } },
+	{ Id = "N_Halla", Board = "Halla", Title = "Where the Ice Ends", From = "Halla, ice-cutter", Look = "Letter", Req = { Level = 20 },
+		Text = "I need to know where the ice stops and the hole starts. Fish both sides of it and I'll have my line.",
+		Goals = { { Kind = "Catch", N = 3, At = "Icewater" }, { Kind = "Catch", N = 1, At = "BlueHole" } },
+		Reward = { Coins = 1600, XP = 1900 } },
+	{ Id = "N_Odalys", Board = "Odalys", Title = "How She Rides", From = "Odalys, shipwright", Look = "Order", Req = { Level = 36 },
+		Text = "I've never seen my own boats far south. Take one over the Sponge Fields, the Spore Banks and the Plain, and bring her back.",
+		Goals = { { Kind = "Visit", At = "SpongeFields" }, { Kind = "Visit", At = "SporeBanks" }, { Kind = "Visit", At = "AbyssalPlain" } },
+		Reward = { Coins = 2400, XP = 2600 } },
 }
 
 M.ById = {} :: { [string]: any }
@@ -357,7 +395,7 @@ do
 			if g.Kind == "Deliver" then assert(g.Sp, "QuestConfig: deliver needs Sp " .. q.Id) end
 			if g.Tier then assert(Rarity.Info[g.Tier], "QuestConfig: unknown tier " .. g.Tier) end
 			if g.Zone then assert(ZONES[g.Zone], "QuestConfig: unknown zone " .. g.Zone) end
-			if g.At then assert(BIOMES[g.At] or M.IslandRadius[g.At], "QuestConfig: unknown place " .. g.At) end
+			if g.At then assert(BIOMES[g.At] or M.IslandRadius[g.At] or Waters.ById[g.At], "QuestConfig: unknown place " .. g.At) end
 			if g.Kind == "Visit" then assert(g.At, "QuestConfig: visit needs At " .. q.Id) end
 		end
 	end

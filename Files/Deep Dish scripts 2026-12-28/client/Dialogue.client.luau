@@ -28,8 +28,14 @@ local GO_ON = { Enum.KeyCode.Space, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnte
 local MUT_JINGLE = { Uncommon = "Uncommon", Rare = "Rare", VeryRare = "Legendary", Ultra = "Mythical" }   -- (as Appraiser.client)
 
 local states: { [string]: any } = {}   -- questId -> { S, Have, Lines } (Quests.State, pushed like the boards')
+local found: { [string]: any } = {}    -- places you have been (Economy.State)
 push.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Quests" and typeof(data) == "table" and typeof(data.Quests) == "table" then states = data.Quests end
+	if kind == "State" and typeof(data) == "table" and typeof(data.Found) == "table" then found = data.Found end
+end)
+task.spawn(function()   -- (the first push may have come before this script listened)
+	local ok, res, _, state = pcall(function() return request:InvokeServer("State") end)
+	if ok and res and typeof(state) == "table" and typeof(state.Found) == "table" then found = state.Found end
 end)
 
 local gui = new("ScreenGui", nil, { Name = "Dialogue", ResetOnSpawn = false, DisplayOrder = 6,
@@ -56,6 +62,9 @@ local typing = 0                     -- graphemes still to type (0 = the line is
 local typeAt, typeLen, typeDelay = 0, 0, {} :: { number }
 local byeText = Npc.Bye[1]
 local rebuild: (() -> { Reply })? = nil   -- the replies of the stage on screen (the main replies, a branch), built anew when the fish in hand changes
+local met: { [string]: number } = {}     -- talks had with each of them this session
+local heard: { [any]: boolean } = {}     -- topics asked in this talk: nobody asks twice
+local lastHello: { [string]: string } = {}
 local last: any = nil                    -- Orrin's last appraisal in this talk (the server's result)
 local close: () -> ()
 local menu: (line: string?) -> ()
@@ -155,8 +164,11 @@ local function ctx(): any
 			Mut = mu and mu.Name or nil, Lost = lost and lost.Name or nil, Shiny = last.NewShiny == true }
 	end
 	local clock = Lighting.ClockTime
+	local weather = RS:FindFirstChild("Weather")
 	return { Level = tonumber(player:GetAttribute("Level")) or 1, Coins = tonumber(player:GetAttribute("Money")) or 0, Held = held,
 		Last = res, Night = clock < 6 or clock > 18.5, Npc = talk and talk.id, Fmt = fmt,
+		Rain = weather ~= nil and Econ.StormStates[weather:GetAttribute("State")] == true,
+		Met = talk and (met[talk.id] or 1) - 1 or 0, Found = function(id: string): boolean return found[id] == true end,
 		Quest = function(id: string): string? local st = states[id]; return st and st.S or nil end }
 end
 -- a config function that throws must not break the talk: warn and treat it as nil
@@ -219,13 +231,19 @@ local ACTIONS: { [string]: (c: any) -> () } = {   -- c = the ctx the choice was 
 }
 for name in Npc.Actions do assert(ACTIONS[name], "Dialogue: NpcConfig.Actions." .. name .. " has no code here") end
 
+local tell: (b: any, otherwise: () -> { Reply }) -> ()
+local mainReplies: () -> { Reply }
+
 local function choices(from: { any }?, out: { Reply }, c: any)
 	for _, ch in from or {} do
-		if ch.If == nil or call(ch.If, c) then
+		if not heard[ch] and (ch.If == nil or call(ch.If, c)) then
 			local text = call(ch.Ask, c)
 			if typeof(text) == "string" then
 				table.insert(out, { text = text, go = function()
 					if ch.Do then ACTIONS[ch.Do](c)
+					elseif ch.Say then
+						heard[ch] = true
+						tell(ch, mainReplies)
 					elseif ch.Go == "Menu" then menu()
 					else branch(ch.Go) end
 				end })
@@ -233,19 +251,22 @@ local function choices(from: { any }?, out: { Reply }, c: any)
 		end
 	end
 end
-branch = function(name: string)
-	local t = talk and talk.spec.Talk
-	local b = t and t.Branches and t.Branches[name]
-	if not b then menu() return end
+-- they say b.Say, then b.Choices come up (`otherwise` when there are none to show)
+tell = function(b: any, otherwise: () -> { Reply })
 	local function replies(): { Reply }
 		local out = {}
 		choices(b.Choices, out, ctx())
-		if #out == 0 then table.insert(out, { text = byeText, go = function() close() end }) end   -- (never stuck)
-		return out
+		return #out > 0 and out or otherwise()
 	end
 	local lines = call(b.Say, ctx())
 	say(typeof(lines) == "table" and #lines > 0 and lines or { "..." }, replies())
 	rebuild = replies
+end
+branch = function(name: string)
+	local t = talk and talk.spec.Talk
+	local b = t and t.Branches and t.Branches[name]
+	if not b then menu() return end
+	tell(b, function() return { { text = byeText, go = function() close() end } } end)   -- (never stuck)
 end
 
 local function ask(action: string): (boolean, string)
@@ -264,14 +285,17 @@ local function jobReplies(out: { Reply })
 	if not st then return end
 	if st.S == "Open" then
 		table.insert(out, { text = Npc.JobAsk, go = function()
-			say({ job.Offer }, {
+			local offer: { Reply } = {
 				{ text = Npc.JobAccept, go = function()
 					local ok, msg = ask("QAccept")
 					if ok then states[q] = { S = "Active" } end   -- (the server's push follows a moment later)
 					menu(ok and Npc.JobTaken or msg)
 				end },
 				{ text = Npc.JobDecline, go = function() menu() end },
-			})
+			}
+			local first = table.clone(offer)
+			if job.Why then table.insert(first, 2, { text = job.Why.Ask, go = function() say(job.Why.Say, offer) end }) end
+			say({ job.Offer }, first)
 		end })
 	elseif st.S == "Locked" then
 		table.insert(out, { text = Npc.JobAsk, go = function()
@@ -285,26 +309,39 @@ local function jobReplies(out: { Reply })
 			menu(ok and job.Thanks or msg)   -- the pay itself shows as a corner notice (EconomyHUD)
 		end })
 	elseif st.S == "Active" then
-		table.insert(out, { text = Npc.JobBusy, go = function() say({ job.Active }, { { text = byeText, go = function() close() end } }) end })
+		table.insert(out, { text = Npc.JobBusy, go = function() menu(Npc.JobWait) end })
 	end
 end
 
 -- the main replies: the NPC's Menu choices, its shop, its job, its topics, goodbye
-local function mainReplies(): { Reply }
+mainReplies = function(): { Reply }
 	if not talk then return {} end
 	local t = talk.spec.Talk
 	local out: { Reply } = {}
 	choices(t.Menu, out, ctx())
 	if talk.shop and t.Shop then table.insert(out, { text = t.Shop, go = ACTIONS.Window }) end
 	jobReplies(out)
-	for _, tp in t.Topics or {} do
-		table.insert(out, { text = tp.Ask, go = function() say(tp.Say, mainReplies()) end })
-	end
+	choices(t.Topics, out, ctx())
 	table.insert(out, { text = byeText, go = function() close() end })
 	return out
 end
 
--- the main replies under `line` (nil = a greeting picked for where the job stands)
+-- a greeting: mostly one that fits the moment (Greet), never the same one twice running
+local function greeting(id: string, t: any, done: boolean): string
+	local c, fits, plain = ctx(), {}, table.clone(t.Hello)
+	for _, g in t.Greet or {} do
+		local line = call(g.If, c) and call(g.Say, c)
+		if typeof(line) == "string" and line ~= lastHello[id] then table.insert(fits, line) end
+	end
+	if done then table.insert(plain, t.Job.After) end
+	local was = table.find(plain, lastHello[id])
+	if was and #plain > 1 then table.remove(plain, was) end
+	local from = #fits > 0 and math.random() < 0.65 and fits or plain
+	lastHello[id] = from[math.random(1, #from)]
+	return lastHello[id]
+end
+
+-- the main replies under `line` (nil = a greeting, or what the job still wants)
 menu = function(line: string?)
 	if not talk then return end
 	local t = talk.spec.Talk
@@ -312,8 +349,7 @@ menu = function(line: string?)
 		local st = talk.quest and states[talk.quest]
 		local job = t.Job
 		if job and st and (st.S == "Active") then line = job.Active
-		elseif job and st and st.S == "Done" then line = job.After
-		else line = t.Hello[math.random(1, #t.Hello)] end
+		else line = greeting(talk.id, t, job ~= nil and st ~= nil and st.S == "Done") end
 	end
 	say({ line :: string }, mainReplies())
 	rebuild = mainReplies
@@ -447,6 +483,8 @@ local function begin(rig: Model, id: string, spec: any, prompt: ProximityPrompt?
 	talk = { rig = rig, prompt = prompt, id = id, spec = spec, quest = spec.Quest, shop = prompt ~= nil and prompt:GetAttribute("Merchant") ~= nil }
 	byeText = Npc.Bye[math.random(1, #Npc.Bye)]
 	last = nil
+	heard = {}
+	met[id] = (met[id] or 0) + 1
 	if prompt then prompt.Enabled = false end
 	nameTags(false)
 	rig:SetAttribute("Talking", true)
