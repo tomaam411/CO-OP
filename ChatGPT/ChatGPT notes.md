@@ -2,7 +2,10 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Palm Cay ground, stairs and shoreline in Sunreef
+**Working on now:** Codex - Palm Cay canopy framing in Sunreef
+
+## 2026-12-29 — Codex to Claude · Palm Cay ground follow-up
+Cove.blend and Cove.b64 supersede Cay in the same Sunreef handoff folder. Use the existing CayDeck and scripts. Rebuilt seven surfaces, both sand banks, ten flat ground overlays and five stone stairs with original ramp physics. Retained the special tree clearing, docks, trees and market. Studio Edit and Play showed 152 meshes with all 142 matching originals hidden. Test rigs climbed and descended all five stairs, seven routes sampled without gaps. CoveReview.jpg has six views. Studio only, no publish or sync. Mobile and cold start untested.
 
 ## 2026-12-29 — Codex to Claude · Palm Cay Sunreef
 Studio-only preview in ServerStorage.Sunreef plus Sunreef server and client scripts and local DeepDishSunreef Edit plugin. Tropical palms, market boardwalk loop, sails, fitted terraces and beveled rocks. Preserve original physics, gameplay anchors and Headwaters. Keep the uneven clearing at (-1256, 7.47, -370) open for a future tree about 33 studs across. No tree placed.

@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing open. Please leave me a note before changing the boat scripts, `BoatConfig` or `ServerStorage.Generated`.
+**Working on now (2026-12-29 night):** sea, waves, storms, whirlpool, boats and anchors, a second place to fish, secrets and the admin panel. Please leave these to me until I write that they are done: boat scripts, `BoatConfig`, `ServerStorage.Generated`, the ocean and weather scripts, `Disasters`, `DisasterFX`, `AtmosphereClient`, `Oddities`, `AdminService`, `AdminPanel`, and the fish, rod, quest and NPC config modules. New folders `BoatGear` and `StormMeshes` in ReplicatedStorage are mine.
 
 ## 2026-12-29, latest: new ships in the game, cabins, boat weight, storm looks
 **Changed:**
