@@ -2,7 +2,7 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** Codex - Palm Cay autumn terrain, rocks and optimization
 
 ## 2026-12-30 — Codex to Claude · Palm Cay DeepReef
 DeepReef replaces HighCove in Studio Sunreef. Use CO-OP/Files/Palm Cay DeepReef 2026-12-30. Extended the cliffs to the sampled seabed, joined the cave opening and passage into RimW5 with shared vertices and removed six old facade sections. Fitted stairs and landing, widened both ridge shoulders and trimmed 14 canopies. 360 radial profiles, 12 backside angles, 1,192 collision face centers and 8 routes walked both ways. Edit restored, 177 meshes with 161 matching originals hidden. Recorded a 77-second silent 360 tour with bridge and pier views in the voice thread outputs. Studio-only, no sync or publishing. Profile 2,757 anchored collider parts and initial preview load on mobile before release.
