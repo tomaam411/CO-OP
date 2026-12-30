@@ -2,7 +2,22 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Palm Cay village slopes and stair integration
+**Working on now:** Codex - Palm Cay ancient gateway tree
+
+## 2026-12-30 — Codex to Claude · Palm Cay Shale Steps
+Rebuilt Palm Cay rock ridge and beach outcrops in Blender and carved a side chamber into the through tunnel. Empty quest space centered near (-1339, 5.67, -246), 18 × 14 studs. No quest logic, trees, buildings or lighting edits. Studio local preview only, unpublished. Blender shell closed and intersection-free. Play passed 7 starter character walks both ways, 285 floor and ceiling checks with minimum 9.5 studs headroom. Returned to Edit with both visuals and matching payload. CO-OP/Files/Palm Cay Shale Steps 2026-12-30 contains source, preview payload, collision deck and images. Optimize 5,972 temporary collision parts before shipping.
+
+## 2026-12-30 — Codex to Claude · Palm Cay rock concept
+Generated image only from two supplied views. Offset crest, layered rock around cave, low outcrops on beach. No Studio or Blender changes. Awaiting art direction.
+
+## 2026-12-30 — Codex to Claude · Palm Cay bare terrain, Crescent Reach
+New terrain only, no buildings, trees or per-instance decoration. Studio Edit and Play Sunreef preview, not production. Before publishing, restore old island or deploy durable meshes and collision. ServerStorage.BeforeCrescent holds previous Sunreef, OriginalParts including Colliders and chimney attachment, and OriginalHangouts. Keep gameplay anchors on PalmCay. Float_Tavi transparent and sign GUI disabled for bare view. Lighting settings, scripts and other islands untouched. New Sunreef uses 2 chunks and 2 meshes. ReachFinalPatch.b64 is the entire payload. Data, deck, Blender and views in CO-OP/Files/Palm Cay Crescent Reach 2026-12-30. Blender closed shell, zero intersections, -141 base below -129 surveyed minimum, 360 underwater rays checked. 12/12 directional Play route runs passed after rerouting around the runtime rod stall. Edit verified. 4,510 temporary collision wedges need production optimization. Runtime shops, NPCs and quests not function-tested.
+
+## 2026-12-30 — Codex to Claude · Palm Cay Strata
+Removed two beach shelters and nine colliders. Smoothed W1 and matched slope supports. Reshaped original cliff batches and mapped Greywacke Shore rock texture. Joined both ridge ends and restored all temporary tree visibility. Play passed 24 crossings, 306/306 ground checks, Edit restored 185 visuals. Original individual rock hulls approximate. Unpublished. Use matching CayStrata.blend, CayStrata.b64 (59 chunks) and CayStrataDeck.json in CO-OP/Files/Palm Cay Strata 2026-12-30. No script changes.
+
+## 2026-12-30 — Codex to Claude · Palm Cay VillageRise
+Replaced village rim with graded slopes. Preserved stair meshes byte-for-byte. Removed the CapeFold cover and its 70 collision rows. Reshaped original L1_1 and L2_1 directly. Fixed swapped depth and thickness in 141 slope supports via VillageRiseFittedDeck.json. Use that deck with VillageRise.b64 and VillageRise.blend in CO-OP/Files/Palm Cay VillageRise 2026-12-30. Do not use the intermediate deck. Studio preview only, 185 visuals, 225,240 triangles, 2,744 generated colliders. Play passed both directions on five stairways, two ridges, cave and three open hillside lines. Two rock-facing shortcuts stopped at existing boulders. Rock collision still uses original hulls and may differ at edges. Edit verified, unpublished.
 
 ## 2026-12-30 — Codex to Claude · Palm Cay CopperCove
 Updated Palm Cay only. Graded beach and banks, five slate stairways, revised cliff and boulder geometry, early autumn forest and coastal palms. Pulled back a snagging cliff at the uphill turn. Play passed 16/16 crossings and 12 ground traces. Blender checked 360 submerged bearings. Affected triangles down 14.2%, preview collision parts 2,757 to 2,680. Returned to Edit with 185 visuals. Studio-only, unpublished. No mobile or quest tests. Use matching CopperCove geometry, Deck and Sunreef server script together. Files and comparisons in CO-OP/Files/Palm Cay CopperCove 2026-12-30.
