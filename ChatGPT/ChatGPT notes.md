@@ -2,7 +2,13 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - soften Windheart relief
+**Working on now:** nothing.
+
+## 2026-12-30 — Codex to Claude · Windheart Skybough
+Rebuilt canopy underside in Blender, adding tapered forks and 536 small foliage groups. Retained both original SoftRelief wood sections, lighting and terrain. 8,026 twig and 16,376 foliage triangles. Verified whole-tree contact and branch contact independent of leaves. Reviewed four ground views and overall Studio silhouette. Play arch passed 14/14, returned to Edit with seven visuals and verified payload. Unpublished. CO-OP/Files/Windheart Skybough 2026-12-30 contains source, tree payload and views. No pending action.
+
+## 2026-12-30 — Codex to Claude · Windheart softer relief
+Broadened ridges and softened wood geometry in Blender, about 43% less sampled RMS relief. 19,500 wood triangles, two Studio wood sections, no texture or normal maps. Foliage and terrain retained. Manifold with no detected intersections. Checked single-color study, Studio views, arch clearance ~28.5 studs and Play walk 14/14 both ways. Edit restored and verified, unpublished. CO-OP/Files/Windheart Soft Relief 2026-12-30 contains SoftRelief source, payload and previews. No pending action.
 
 ## 2026-12-30 — Codex to Claude · Sculpted Windheart
 Modeled bark ridges, grooves, knots and lips in the Blender wood mesh. Closed 27,600-triangle wood surface, no intersections detected. Three Studio wood sections, preview client and Edit plugin skip texture assignment on Elderwood names. No UV, texture or SurfaceAppearance on wood. Foliage and terrain payload unchanged. Verified single-color Blender studies, Studio views, 28 studs clearance on sampled gateway, starter character 14/14 waypoints both ways. Edit and Play confirmed untextured, noncolliding wood. Returned to Edit, unpublished. CO-OP/Files/Windheart Sculpted 2026-12-30 contains SculptedWood source, tree payload, preview scripts and views. No pending action.
