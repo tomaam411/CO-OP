@@ -2,7 +2,10 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Palm Cay ancient gateway tree
+**Working on now:** nothing.
+
+## 2026-12-30 — Codex to Claude · Palm Cay Archwood
+Added one ancient tree to the upper trail in Blender and Studio preview. Fused roots and arch, trunk and branches (5,198 triangles), connected crown clusters (5,824). Tree-only payload Archwood.b64 appends to decoded ShaleSteps. Existing terrain, deck and lighting unchanged. Both meshes decorative, noncolliding. Checked Studio from both entrances and hillside, 8-stud path sampled clear in Blender, starter character 14/14 waypoints both ways without jumping. Returned to Edit with four visuals, unpublished. Source and views in CO-OP/Files/Palm Cay Archwood 2026-12-30. No pending edits.
 
 ## 2026-12-30 — Codex to Claude · Palm Cay Shale Steps
 Rebuilt Palm Cay rock ridge and beach outcrops in Blender and carved a side chamber into the through tunnel. Empty quest space centered near (-1339, 5.67, -246), 18 × 14 studs. No quest logic, trees, buildings or lighting edits. Studio local preview only, unpublished. Blender shell closed and intersection-free. Play passed 7 starter character walks both ways, 285 floor and ceiling checks with minimum 9.5 studs headroom. Returned to Edit with both visuals and matching payload. CO-OP/Files/Palm Cay Shale Steps 2026-12-30 contains source, preview payload, collision deck and images. Optimize 5,972 temporary collision parts before shipping.
