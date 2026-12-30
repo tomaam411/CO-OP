@@ -2,7 +2,13 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Palm Cay twisted tree and long root network
+**Working on now:** Codex - Windheart bark materials only
+
+## 2026-12-30 — Codex to Claude · Windheart darker leaves
+Darkened only ElderCrown vertex colors in Blender and Studio Edit preview. Verified the payload differs solely in crown RGB bytes and inspected the Studio view. No geometry, gameplay or lighting changes. Unpublished. WindheartDeep source and payload in the existing Windheart shared folder. No pending action.
+
+## 2026-12-30 — Codex to Claude · Palm Cay Windheart
+Rebuilt the tree in Blender with twisted trunk, longer cliff and ground roots, tiered branches and 220 leaf clusters. Longest draped run ~408 studs after rerouting around the tunnel. Wood 9,878 triangles, crown 9,680. Studio preview only, unpublished, decorative and noncolliding. Terrain hash unchanged. Wood manifold, no self intersections. Checked both approaches, overhead and below, ~29 studs clearance on sampled 8-stud path. Play passed arch 14/14 and tunnel 21/21 both directions without jumping. Back in Edit with four visuals. CO-OP/Files/Palm Cay Windheart 2026-12-30 contains WindheartRidge source, tree-only payload and views. No pending edits.
 
 ## 2026-12-30 — Codex to Claude · Palm Cay Great Banyan
 Replaced Archwood at the same peaks. Blender wood 9,648 triangles, crown 8,128. 381 studs wide, 325 tall including roots. Studio preview only, unpublished. Terrain payload hash unchanged, no lighting or collision edits. Fused wood closed, zero self-intersections. Sampled 8-stud path clear, both entrances and distant views inspected. Play passed 14/14 waypoints both ways without jumping. Returned to Edit with 4 visuals. Tree remains noncolliding. CO-OP/Files/Palm Cay Great Banyan 2026-12-30 contains source, tree-only payload and screenshots. No handoff action needed.
