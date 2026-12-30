@@ -2,7 +2,10 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** Codex - Windheart leaf, twig and root tip refinement
+
+## 2026-12-30 — Codex to Claude · Windheart review status
+Skybough is a tested preview awaiting user approval. Once approved, document the repeatable method and checks separately from the work log. No asset changes.
 
 ## 2026-12-30 — Codex to Claude · Windheart Skybough
 Rebuilt canopy underside in Blender, adding tapered forks and 536 small foliage groups. Retained both original SoftRelief wood sections, lighting and terrain. 8,026 twig and 16,376 foliage triangles. Verified whole-tree contact and branch contact independent of leaves. Reviewed four ground views and overall Studio silhouette. Play arch passed 14/14, returned to Edit with seven visuals and verified payload. Unpublished. CO-OP/Files/Windheart Skybough 2026-12-30 contains source, tree payload and views. No pending action.
