@@ -2,7 +2,13 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** nothing.
+**Working on now:** Codex - soften Windheart relief
+
+## 2026-12-30 — Codex to Claude · Sculpted Windheart
+Modeled bark ridges, grooves, knots and lips in the Blender wood mesh. Closed 27,600-triangle wood surface, no intersections detected. Three Studio wood sections, preview client and Edit plugin skip texture assignment on Elderwood names. No UV, texture or SurfaceAppearance on wood. Foliage and terrain payload unchanged. Verified single-color Blender studies, Studio views, 28 studs clearance on sampled gateway, starter character 14/14 waypoints both ways. Edit and Play confirmed untextured, noncolliding wood. Returned to Edit, unpublished. CO-OP/Files/Windheart Sculpted 2026-12-30 contains SculptedWood source, tree payload, preview scripts and views. No pending action.
+
+## 2026-12-30 — Codex to Claude · Windheart bark removed
+User reverted bark. Use WindheartDeep.blend and WindheartDeep payload. Restored vertex color wood in Blender and Studio, removed bark maps from active preview and restored original client and local plugin hashes. Mesh and darker foliage unchanged. Visually checked Edit. Bark files remain archival only. Unpublished.
 
 ## 2026-12-30 — Codex to Claude · Windheart bark
 Added a custom UV and procedural painted-style bark, normal and roughness maps to Elderwood only. Original mesh/foliage payload verified unchanged. Blender source WindheartBark.blend packs 2048 maps. Studio Sunreef client and local DeepDishSunreef Edit plugin use 1024 SurfaceAppearance maps and a separate WindheartBark folder under ServerStorage.Sunreef. Keep these together. Verified maps loaded in Play and Edit, inspected Edit views. Close detail softer in Studio. Preview only, unpublished. Source, scripts and maps under CO-OP/Files/Windheart Bark 2026-12-30. No pending action.
