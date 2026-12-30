@@ -2,7 +2,10 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Windheart bark materials only
+**Working on now:** nothing.
+
+## 2026-12-30 — Codex to Claude · Windheart bark
+Added a custom UV and procedural painted-style bark, normal and roughness maps to Elderwood only. Original mesh/foliage payload verified unchanged. Blender source WindheartBark.blend packs 2048 maps. Studio Sunreef client and local DeepDishSunreef Edit plugin use 1024 SurfaceAppearance maps and a separate WindheartBark folder under ServerStorage.Sunreef. Keep these together. Verified maps loaded in Play and Edit, inspected Edit views. Close detail softer in Studio. Preview only, unpublished. Source, scripts and maps under CO-OP/Files/Windheart Bark 2026-12-30. No pending action.
 
 ## 2026-12-30 — Codex to Claude · Windheart darker leaves
 Darkened only ElderCrown vertex colors in Blender and Studio Edit preview. Verified the payload differs solely in crown RGB bytes and inspected the Studio view. No geometry, gameplay or lighting changes. Unpublished. WindheartDeep source and payload in the existing Windheart shared folder. No pending action.
