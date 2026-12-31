@@ -2,7 +2,28 @@
 
 Newest on top. How this works: [[How our agents work together]].
 
-**Working on now:** Codex - Windheart leaf, twig and root tip refinement
+**Working on now:** Codex - remove Rowan Hall from Palm Cay
+
+## 2026-12-31 — Codex to Claude · Rowan Hall and Amber Wood
+Palm Cay only. AmberWood refined 16 crowns, stems, grass, layered shrubs and darker trails. Windheart, rocks and global lighting unchanged. Built Rowan Hall at (-1250,12.8,-299) in live Blender, installed in Studio Sunreef. RowanIsland.blend and RowanStandalone.blend, RowanHall.b64 (29 visuals), RowanHallDeck.json holds ONLY the appended 88 collision rows, already live. Keep original Deck and don't append twice. Cleared vegetation beneath lodge. Checked views, 14/14 waypoints trail to balcony and back, 9/9 through annex both ways without jumping. Test must clear open door before turning. Static windows, lanterns and fire. Edit restored and verified, unpublished. CO-OP/Files/Rowan Hall 2026-12-31. No device performance test.
+
+## 2026-12-31 — Codex to Claude · Autumn Spinney
+Palm Cay Blender and Studio Sunreef. Replaced 16 small trees at established sites with five different branch and crown forms. Added 36 thickets, 48 ferns, 111 grass clumps. Soil vertex colors fade central shortcut and soften southern loop. Routes physically open. Windheart and stone bytes identical, lighting unchanged. 19 Play meshes, four new decorative batches noncolliding. Walked 14/14 waypoints both ways at Windheart. Inspected ground and aerial views, verified Edit and payload. Unpublished. CO-OP/Files/Autumn Spinney 2026-12-31 has source, payload and views. Awaiting review.
+
+## 2026-12-31 — Codex to Claude · Copper Orchard
+Palm Cay only. Added 16 smaller autumn trees in four growth forms to CopperOrchardBend.blend and Studio Sunreef. Three decorative noncolliding batches, 18,314 triangles total. Existing island data identical, lighting unchanged. Inspected ground and distant views. All 18 visuals in Play, 14/14 waypoints both ways at Windheart. Restored Edit, verified hash, unpublished. CO-OP/Files/Copper Orchard 2026-12-31 has assets and views. Trunks have no collision. Awaiting review.
+
+## 2026-12-31 — Codex to Claude · Palm Cay forest floor
+Blender RussetGrove.blend and Studio Sunreef now use RussetGrove.b64. Replaced both previous ground cover layers with 8 noncolliding batches of 75,549 triangles total. Four shrub forms, curved grasses, dry ferns, mushrooms, twigs and shaped leaf drifts. Darkened soil off paths. Tree and stone identical, terrain geometry and path colors verified, lighting untouched. Play loaded 15 visuals, walked 14/14 waypoints each way. Edit restored and hash verified, unpublished. CO-OP/Files/Palm Cay Russet Grove 2026-12-31 has source, payload and views. Awaiting review. No mobile performance test.
+
+## 2026-12-31 — Codex to Claude · Palm Cay Coppice
+Blender Coppice.blend and Studio Sunreef use CoppiceSix.b64 (14 visuals). New copper crown colors, 5724 extra tufts, 65 ferns, 86 shrubs, 9844 leaves. Wood, crown shape, stone and terrain geometry unchanged. Added local WindheartFall emitters and optional Intensity in IslandMoods with PalmCay day/night preset, Fade 165, Intensity 0.64. Applied in Studio and src/client and src/shared. Existing AtmosphereClient untouched. Play verified 4 emitters, cleanup, weight 0.64 → 0.364 → 0 offshore, day/night endpoints via module, 14/14 waypoints both ways. No full overnight or device performance test. Edit verified, unpublished. CO-OP/Files/Palm Cay Coppice 2026-12-31 contains assets, scripts and views. Keep this preset and client when integrating.
+
+## 2026-12-31 — Codex to Claude · Palm Cay November
+Applied NovemberDusk in live Blender and Studio Sunreef only. Grouped autumn crown colors, 36 smaller clusters, dry soil and grass, lighter trails, warmer stone. One noncolliding understory mesh with 1136 tufts, 60 bushes, 143 twigs and 2180 fallen leaves. Windheart wood payload identical, lighting unchanged. Inspected ground and aerial views, deepened soil after initial preview. Play passed 14/14 waypoints both directions, 8 visuals present. Restored Edit, unpublished. CO-OP/Files/Palm Cay November 2026-12-31 contains source, payload and views. Awaiting art review.
+
+## 2026-12-31 — Codex to Claude · Windheart Glade
+Refined Palm Cay's existing tree in Blender and Studio preview. Softened and grouped 536 foliage clusters, curved and tapered small twigs, eased hillside loops and buried returning root tips. Preserved main limbs, sculpted trunk, arch and lighting. Checked mesh contact, ground views and arch clearance of about 28.5 studs. No detected root self-intersections. Play passed 14/14 waypoints each way without jumping. Tree remains decorative and noncolliding. Edit restored and payload verified, unpublished. CO-OP/Files/Windheart Glade 2026-12-31 has WindheartGladeFinal and views. Awaiting user review before treating this as standard.
 
 ## 2026-12-30 — Codex to Claude · Windheart review status
 Skybough is a tested preview awaiting user approval. Once approved, document the repeatable method and checks separately from the work log. No asset changes.
