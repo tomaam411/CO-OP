@@ -11,21 +11,21 @@ The headland retains its height. Broad rock faces have broken contours, layered 
 
 ## Measurements
 
-| Scope | DeepReef before | CopperCove after | Change |
-|---|---:|---:|---:|
-| Affected visible triangles | 261,745 | 224,592 | −14.2% |
-| Affected visible meshes | 186 | 185 | −1 |
-| Generated triangles | 251,564 | 224,592 | −10.7% |
-| Generated vertices | 249,062 | 186,857 | −25.0% |
-| Stair and adjacent rock triangles | 16,340 | 4,000 | −75.5% |
-| Tree triangles | 134,532 | 110,200 | −18.1% |
-| Cliff triangles | 34,307 | 32,877 | −4.2% |
-| Generated texture atlases | 2 | 2 | unchanged |
-| Encoded geometry, bytes | 13,044,028 | 11,077,924 | −15.1% |
-| Storage chunks | 68 | 58 | −10 |
-| Visible island parts including preview | 522 | 521 | −1 |
-| Generated Play collision parts | 2,757 | 2,680 | −77 |
-| Collision definitions | 1,567 | 1,595 | +28 |
+| Scope                                  | DeepReef before | CopperCove after |    Change |
+| -------------------------------------- | --------------: | ---------------: | --------: |
+| Affected visible triangles             |         261,745 |          224,592 |    −14.2% |
+| Affected visible meshes                |             186 |              185 |        −1 |
+| Generated triangles                    |         251,564 |          224,592 |    −10.7% |
+| Generated vertices                     |         249,062 |          186,857 |    −25.0% |
+| Stair and adjacent rock triangles      |          16,340 |            4,000 |    −75.5% |
+| Tree triangles                         |         134,532 |          110,200 |    −18.1% |
+| Cliff triangles                        |          34,307 |           32,877 |     −4.2% |
+| Generated texture atlases              |               2 |                2 | unchanged |
+| Encoded geometry, bytes                |      13,044,028 |       11,077,924 |    −15.1% |
+| Storage chunks                         |              68 |               58 |       −10 |
+| Visible island parts including preview |             522 |              521 |        −1 |
+| Generated Play collision parts         |           2,757 |            2,680 |       −77 |
+| Collision definitions                  |           1,567 |            1,595 |       +28 |
 
 The before figure for affected triangles includes 10,181 triangles in the nine original prop batches now represented inside the generated geometry. Unchanged buildings and other unrelated assets are excluded from both triangle totals. Source objects remain available for rollback. The source island still has 2,021 descendants, 1,957 parts, 398 MeshParts, 1,660 collidable parts and four Roblox material types. The client hides replaced originals locally.
 
